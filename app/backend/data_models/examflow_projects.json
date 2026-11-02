@@ -1,0 +1,37 @@
+{
+    "title": "examflow_projects",
+    "type": "object",
+    "properties": {
+        "id": {
+            "type": "integer"
+        },
+        "user_id": {
+            "type": "string"
+        },
+        "title": {
+            "type": "string",
+            "maxLength": 120
+        },
+        "question_types": {
+            "type": "string"
+        },
+        "learner_level": {
+            "type": "string"
+        },
+        "emphasis": {
+            "type": "string",
+            "format": "text"
+        },
+        "status": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "user_id",
+        "title",
+        "question_types",
+        "learner_level",
+        "emphasis",
+        "status"
+    ]
+}

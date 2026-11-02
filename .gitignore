@@ -1,0 +1,29 @@
+# Credentials and local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*.json
+# Runtime/build outputs
+node_modules/
+dist/
+build/
+coverage/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+# Logs, untracked user data, generated uploads
+logs/
+*.log
+uploads/
+# Atoms agent metadata and user-provided prompts
+.atoms/
+.mgx/
+attachments/
+# Editors
+.idea/
+.vscode/
+.DS_Store

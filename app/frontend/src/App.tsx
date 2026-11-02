@@ -1,0 +1,14 @@
+import { Toaster } from '@/components/ui/sonner';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import Index, { Login } from './pages/Index';
+import Workspace from './pages/Workspace';
+import { Projects, NewProject, ProjectDetail } from './pages/Projects';
+import AuthCallback from './pages/AuthCallback';
+import AuthError from './pages/AuthError';
+const queryClient = new QueryClient();
+const AppRoutes = () => <Routes><Route element={<Workspace/>}><Route path="/" element={<Index/>}/><Route path="/login" element={<Login/>}/><Route path="/projects" element={<Projects/>}/><Route path="/new" element={<NewProject/>}/><Route path="/projects/:id" element={<ProjectDetail/>}/><Route path="*" element={<div className="empty-state"><h1>페이지를 찾을 수 없습니다</h1><a className="btn primary" href="/">홈으로 이동</a></div>}/></Route><Route path="/auth/callback" element={<AuthCallback/>}/><Route path="/auth/error" element={<AuthError/>}/></Routes>;
+const App = () => <QueryClientProvider client={queryClient}><TooltipProvider><Toaster/><BrowserRouter><AppRoutes/></BrowserRouter></TooltipProvider></QueryClientProvider>;
+export default App;
+export { AppRoutes };

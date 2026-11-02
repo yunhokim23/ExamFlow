@@ -1,0 +1,39 @@
+{
+    "title": "examflow_files",
+    "type": "object",
+    "properties": {
+        "id": {
+            "type": "integer"
+        },
+        "user_id": {
+            "type": "string"
+        },
+        "project_id": {
+            "type": "integer"
+        },
+        "category": {
+            "type": "string"
+        },
+        "file_name": {
+            "type": "string"
+        },
+        "object_key": {
+            "type": "string"
+        },
+        "size": {
+            "type": "integer"
+        },
+        "pdf_pages": {
+            "type": "integer"
+        }
+    },
+    "required": [
+        "user_id",
+        "project_id",
+        "category",
+        "file_name",
+        "object_key",
+        "size",
+        "pdf_pages"
+    ]
+}

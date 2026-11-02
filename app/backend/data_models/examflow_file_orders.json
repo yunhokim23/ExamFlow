@@ -1,0 +1,28 @@
+{
+    "title": "examflow_file_orders",
+    "type": "object",
+    "properties": {
+        "id": {
+            "type": "integer"
+        },
+        "user_id": {
+            "type": "string"
+        },
+        "project_id": {
+            "type": "integer"
+        },
+        "category": {
+            "type": "string"
+        },
+        "file_ids": {
+            "type": "string",
+            "format": "text"
+        }
+    },
+    "required": [
+        "user_id",
+        "project_id",
+        "category",
+        "file_ids"
+    ]
+}
