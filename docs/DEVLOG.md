@@ -361,3 +361,112 @@ ExamFlow는 전체 요약, 시험 핵심 요약, 예상문제를 제공하는 �
 **이번 작업은 구현보다 RAG 아키텍처와 정확도 향상 전략을 설계한 활동이다.**
 
 *수업 실습 환경은 담당 교수님이 구축한 시스템을 활용했으며, ExamFlow에 적용할 설계 방향은 해당 수업에서 배운 내용과 개인 프로젝트의 요구사항을 연결해 검토했다.*
+
+
+---
+
+## 08. Atoms 외부에서 로컬 개발환경 직접 구축 — 2026.11.04
+
+### 1. 개발 방향을 바꾸게 된 이유
+
+지금까지는 Atoms에서 ExamFlow를 만들고 테스트했지만, 앞으로는 AI 개발 도구에만 의존하지 않고 내가 직접 소스 코드를 수정하고 실행할 수 있는 환경을 만들고 싶었다.
+
+Atoms에서 내려받은 코드를 GitHub에 보관하는 데서 끝나는 것이 아니라, 내 노트북에 프론트엔드·백엔드·DB를 하나씩 연결해 실제로 개발할 수 있는 구조가 목표다.
+
+오늘은 **Atoms에서 가져온 ExamFlow 소스 코드를 VS Code에서 직접 실행하는 것**까지 진행했다. 다만 실제 서비스의 인증·DB·파일 저장소를 Atoms에서 완전히 분리한 것은 아직 아니다.
+
+### 2. 사용한 개발환경
+
+- 노트북: Windows 11, Intel Core Ultra 5 225U, RAM 8GB, SSD 약 238GB
+- 소스 관리: 비공개 GitHub 저장소 \`yunhokim23/ExamFlow\`, GitHub Desktop, Git for Windows
+- 편집기: VS Code
+- 프론트엔드: Node.js 26.13.0, npm 11.20.0, pnpm 10, React·TypeScript·Vite
+- 백엔드: Python 3.12.10 가상환경(\`app/backend/.venv\`), FastAPI·Uvicorn·SQLAlchemy·PyMuPDF 등
+- 데이터베이스: PostgreSQL 사용 예정(로컬 서버 설치·연결은 아직 완료하지 않음)
+
+### 3. 오늘 실제로 성공한 작업
+
+**① GitHub 코드를 내 노트북에서 열기**
+
+GitHub Desktop으로 저장소를 Clone하고 VS Code에서 ExamFlow 프로젝트를 열었다. 이제 수정한 파일을 GitHub Desktop으로 확인하고 Commit/Push할 수 있는 작업 환경을 마련했다.
+
+**② Node.js와 Python 설치**
+
+처음에는 \`node\`·\`npm\`·\`python\`·\`py\` 명령어가 인식되지 않았다. Node.js를 설치하고, Python Install Manager를 통해 Python 3.15.2도 설치했다. 그런데 기존 라이브러리와의 호환성을 고려해 ExamFlow용 Python 3.12.10을 추가 설치한 후 \`.venv\` 가상환경을 만들었다.
+
+\`requirements.txt\`를 이용해 백엔드 라이브러리를 설치했고 \`Successfully installed\` 메시지와 FastAPI·PyMuPDF·SQLAlchemy의 패키지 정보를 확인했다.
+
+**③ 프론트엔드 직접 실행**
+
+처음에는 \`corepack\` 명령어가 인식되지 않았다. 그래서 npm으로 pnpm을 별도로 설치하고 \`app/frontend\`의 의존성을 설치했다.
+
+\`pnpm.cmd dev\` 실행 후 **Vite 5.4.21**이 \`http://localhost:3000\`에서 정상 실행됐다. 크롬에서 실제 ExamFlow 홈페이지가 표시되는 것까지 확인했다.
+
+**④ 백엔드 직접 실행**
+
+\`app/backend\`에서 다음 명령어로 Python 서버를 실행했다.
+
+\`\`\`powershell
+.\.venv\Scripts\python.exe -m uvicorn main:app --reload --port 8000
+\`\`\`
+
+\`Application startup complete\` 메시지가 나왔고 \`http://localhost:8000/docs\`에서 ExamFlow 프로젝트·파일 업로드·인증·저장소 API 목록이 보였다.
+
+\`/health\` 검사 결과는 \`{"status":"healthy"}\`로 정상이다. 따라서 **프론트엔드와 백엔드가 각각 로컬에서 켜지는 것까지는 성공했다.**
+
+### 4. 진행하면서 막혔던 문제
+
+| 문제 | 확인한 원인 및 대응 | 결과 |
+| --- | --- | --- |
+| VS Code에서 Git을 찾을 수 없다는 경고 | GitHub Desktop과 별도로 Git for Windows 설치 | 설치 완료 |
+| \`python\`, \`py\` 명령어를 찾지 못함 | Python 설치 및 VS Code 터미널 재시작 | 해결 |
+| Python 최신 버전 호환성 우려 | Python 3.15는 남겨두고 3.12.10을 별도 설치 | 가상환경 생성 성공 |
+| 이미 \`app/backend\`에 있는데 \`cd app/backend\`를 다시 입력 | 현재 터미널 경로를 확인해야 한다는 점 학습 | 설치 자체에는 영향 없음 |
+| \`corepack\` 명령어가 인식되지 않음 | npm으로 pnpm 10 별도 설치 | Vite 실행 성공 |
+| \`fitz\` 관련 \`FutureWarning\` 출력 | 앞으로 \`import pymupdf\`로 수정할 부분인지 검토 | 서버 실행을 막는 오류는 아님 |
+| \`/database/health\`가 \`unhealthy\` 반환 | \`Test-Path Env:DATABASE_URL\` 결과 \`False\` 확인 | DB 연결은 아직 미완료 |
+
+### 5. 프론트엔드·백엔드 실행과 실제 서비스 연결은 다르다는 점
+
+처음에는 로컬 홈페이지와 API 문서가 뜨면 전체 사이트가 실행된 것으로 생각할 수 있었지만, 직접 확인해 보니 다르다는 것을 알게 됐다.
+
+- 프론트엔드: \`localhost:3000\`에서 화면 표시 성공
+- 백엔드: \`localhost:8000\`에서 API 서버 실행 성공
+- DB: \`/database/health\` 검사 실패, 현재 터미널에 \`DATABASE_URL\` 없음
+- 사용자 인증: 로컬 로그인·회원가입 동작 미검증
+- 파일 저장: Atoms Cloud 의존 부분이 남아 있어 실제 업로드 미검증
+
+추가로 소스 코드를 확인해 보니 \`main.py\`는 기본적으로 \`MGX_IGNORE_MODULE_INIT=True\`일 때 시작 과정의 DB 초기화를 건너뛰고, \`core/database.py\`는 DB에 연결하려면 \`DATABASE_URL\`이 필요하다.
+
+또한 \`app/frontend/src/lib/api.ts\`는 Atoms Web SDK를 사용하고, \`services/examflow_storage.py\`의 실제 저장소 구현은 현재 Atoms 방식만 지원한다.
+
+따라서 **오늘의 성공은 서버 실행 환경 구축이지, Atoms로부터 완전한 독립이나 업로드 기능 검증 완료가 아니다.** DB 연결 실패의 세부 원인은 다음 테스트에서 추가 확인할 계획이다.
+
+### 6. 데이터베이스와 비용에 대한 정리
+
+데이터베이스이해와활용 수업에서는 DBeaver로 Oracle SQL을 실습했고, RAG 실습에서는 PostgreSQL·pgvector 기반 구조도 학습했다.
+
+앞으로 ExamFlow에서는 **로컬 개발용 PostgreSQL을 따로 설치하고 DBeaver로 데이터를 확인하는 방식**을 검토하고 있다. DBeaver는 DB 자체가 아니라 데이터베이스에 연결해 SQL을 작성하고 관리하는 프로그램이므로 PostgreSQL 서버는 별도로 준비해야 한다.
+
+VS Code, Git, Python, React, FastAPI, 로컬 PostgreSQL 등을 이용한 개인 개발에는 별도 월 서버 이용료가 필요하지 않다. 다만 나중에 다른 사용자가 인터넷에서 접근하는 서비스를 운영할 때는 호스팅·스토리지·AI API 비용을 계산해야 한다.
+
+현재 노트북은 RAM 8GB이므로 우선 웹서버·DB·가벼운 테스트 중심으로 진행하고, 무거운 AI 모델을 로컬에서 직접 돌리는 일은 별도로 판단하기로 했다.
+
+### 7. 다음 작업
+
+- [x] GitHub 소스 코드를 노트북에서 열고 관리할 환경 마련
+- [x] Node.js·Python 3.12·Git·pnpm 설치
+- [x] 프론트엔드 로컬 실행 및 홈페이지 표시 확인
+- [x] FastAPI 로컬 실행 및 API 문서 확인
+- [x] 서버 Health Check 성공·DB Health Check 실패 구분
+- [ ] 개인 개발용 PostgreSQL 설치 및 \`examflow_dev\` 등 별도 DB 구성
+- [ ] DB 환경변수 안전하게 설정하고 Alembic 마이그레이션 적용
+- [ ] DB 연결 확인 및 프로젝트 생성·조회 테스트
+- [ ] Atoms 인증 SDK 의존성 점검과 독립적인 로그인 설계
+- [ ] 로컬 파일 저장 또는 별도 객체 저장소 어댑터 구현
+- [ ] PDF·TXT·음성 파일 업로드를 브라우저에서 실제 검증
+- [ ] 수정한 코드의 테스트 결과를 Commit 및 개발일지에 계속 기록
+
+**현재 상태: 로컬 개발용 프론트엔드·백엔드 실행 성공, 독립 DB·인증·파일 저장소 구성은 진행 전.**
+
+*이 기록은 2026.11.04에 실제로 실행하고 확인한 결과를 중심으로 작성했다. 아직 테스트하지 않은 기능을 성공한 것으로 기록하지 않는다.*
