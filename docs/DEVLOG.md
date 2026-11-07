@@ -609,3 +609,25 @@ OpenAI Codex의 공개 GitHub 이슈 **#58156**에서도 Windows, 확장 버전 
 현재 스크린샷으로 Codex의 **실제 로그인 계정과 인증 방식까지는 확인하지 못했다.** 설정에서 ChatGPT 계정 로그인 여부와 사용량을 확인한 뒤 개발 방식 및 비용을 관리할 계획이다.
 
 개발 방식도 **ChatGPT에서 설계·검토하고, VS Code Codex가 코드를 읽고 수정·실행하고, GitHub로 변경 이력을 관리하는 흐름**으로 점차 바꿔보려고 한다. 변경사항은 승인과 테스트 후 적용한다.
+
+
+### 2026.11.07 추가 — Codex 연결과 Python 가상환경 선택은 별개
+
+Codex와 실제 대화·명령 실행이 가능해진 후, "Codex가 내 Python에 정상적으로 연결된 것인지" 질문해 보았다. Codex는 대화와 명령 실행 자체는 가능하지만 Python 환경까지 정상적으로 확인된 것은 아니라고 답했다.
+
+여기서 구분해야 할 개념을 정리했다.
+
+- **Codex 확장 프로그램 연결:** VS Code에서 AI 에이전트가 프로젝트를 읽고 명령어를 실행할 수 있는 상태
+- **VS Code Python 인터프리터 선택:** 편집기의 실행·디버깅·자동완성에 사용할 Python 실행 파일 지정
+- **Codex가 실제 Python을 사용하는지 확인:** Codex가 어느 작업 폴더·실행 환경에서 어떤 Python 경로로 명령을 실행했는지 결과로 확인해야 하는 별도의 검증
+- **로컬 Python 환경:** 기존에 만든 \`app/backend/.venv/Scripts/python.exe\`는 Python 3.12.10이고 FastAPI·SQLAlchemy·PyMuPDF 등을 설치한 가상환경이다. 새로 만들거나 라이브러리를 다시 설치할 필요는 없다.
+
+이 차이를 이해하기 위해 VS Code에서 \`Python: Select Interpreter\`를 열어 \`app/backend/.venv/Scripts/python.exe\`를 선택하고, 프로젝트 루트에서 다음처럼 **실행 파일 경로를 직접 지정**해 버전과 주요 패키지 import를 점검하기로 했다.
+
+\`\`\`powershell
+.\app\backend\.venv\Scripts\python.exe -c "import sys, fastapi, sqlalchemy, pymupdf; print(sys.version); print(sys.executable); print(fastapi.__version__, sqlalchemy.__version__)"
+\`\`\`
+
+그 후 Codex에도 같은 명령어를 **읽기·확인 목적만으로** 실행하게 요청하고, VS Code 터미널 결과와 비교할 예정이다. Codex가 다른 실행 환경(예: WSL)을 사용 중이면 그대로 확인하고, 허락 없이 환경을 추가 설치하거나 프로젝트 파일을 수정하지 않도록 요청한다.
+
+**현재 상태:** 검증 방법과 구분해야 할 설정을 정리한 단계이며, Codex에서 실제 \`.venv\` 사용이 성공했는지는 아직 확인되지 않았다.
