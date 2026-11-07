@@ -547,3 +547,34 @@ cd app/backend
 로컬 작업을 수행하는 Codex와 브라우저 ChatGPT 대화는 서로 구분되므로, Codex에 기존 ExamFlow 설계·정책·남은 문제를 전달할 때는 GitHub의 README, DEVLOG, RAG_DESIGN과 현재 코드를 근거로 설명하도록 할 계획이다.
 
 *향후 실제 설치 및 첫 번째 코드 분석·수정 테스트가 끝나면 그 결과를 추가 기록할 예정이다.*
+
+
+---
+
+## 10. VS Code Codex 확장 프로그램 UI 시작 오류 발견 — 2026.11.07
+
+### 실제 발생한 현상
+
+OpenAI 공식 \`Codex – OpenAI's coding agent\` 확장 프로그램을 설치했다. 처음에는 설치 후 설정(Setup) 안내가 나타났으나, 이후 오른쪽 Codex 사이드바가 비어 있고 \`Developer: Reload Window\`로 새로고침했을 때 다음 오류가 표시됐다.
+
+\`\`\`text
+Codex could not start
+The extension could not start its user interface.
+\`\`\`
+
+기존 ExamFlow의 React·FastAPI 소스 코드 문제와는 별개로, **VS Code 확장 프로그램 자체의 UI 초기화 문제**로 보인다.
+
+### 조사 내용과 대응 예정
+
+2026년 10월 말부터 OpenAI Codex GitHub 이슈에서 Windows용 확장 프로그램 \`26.1021.22027\`에 동일한 오류가 보고된 것을 확인했다. 일부 사용자는 이전 버전 \`26.1007.21434\`로 변경한 후 사이드바가 정상 표시됐다고 보고했다.
+
+- 관련 이슈: https://github.com/openai/codex/issues/56691
+- 관련 이슈: https://github.com/openai/codex/issues/57344
+
+현재 사용 중인 Codex 확장 버전을 아직 직접 확인하지 못했으므로 **동일 원인으로 확정하지 않았다**. 우선 공식 OpenAI 확장의 톱니바퀴 메뉴에서 \`Install Another Version...\`을 이용해 이전 버전으로 변경하는 방법을 안내했다.
+
+**현재 결과:** 오류 확인 및 유사 사례 조사 완료. 버전 변경 후 정상 실행 여부는 아직 확인 전이다.
+
+### 얻은 교훈
+
+로컬 웹서비스 오류와 개발도구 자체의 오류를 구분해서 진단해야 한다. 오류가 발생해도 ExamFlow 소스 코드나 Python·Node.js를 바로 재설치하기보다는, 오류 메시지·발생 위치·확장 버전·공개된 동일 사례를 먼저 확인하기로 했다.
