@@ -526,3 +526,26 @@ Python 3.12.10
 
 **현재까지는 개발 도구 연결과 환경 확인 단계다. Codex가 실제 소스 코드를 수정하거나 DB·파일 업로드를 완성했다고 기록하지 않는다.**
 
+
+
+### 2026.11.08 추가 — Codex가 내 Python 가상환경에 실제 접근하는 것까지 확인
+
+앞에서는 Codex 채팅이 작동하는 것만 확인했기 때문에, 정말 내 노트북의 Python을 쓰는 건지 궁금했다. 그래서 Codex에게 ExamFlow 가상환경 경로를 지정하고 직접 명령어를 실행해 보라고 했다.
+
+Codex가 실행한 Python 경로는 `C:\Users\kty97\OneDrive\Documents\GitHub\ExamFlow\app\backend\.venv\Scripts\python.exe`였고, Python 버전은 **3.12.10**이었다.
+
+패키지 버전 조회뿐만 아니라 실제 import도 확인했다.
+
+- FastAPI 0.162.0 — import 성공
+- SQLAlchemy 2.1.8 — import 성공
+- PyMuPDF 2.1 — `fitz` import 성공
+- 세 패키지 모두 `.venv\Lib\site-packages`에서 로드
+- 명령어 종료 코드 0, 접근 오류 없음
+
+처음 패키지를 확인하는 명령은 인용부호가 제대로 전달되지 않아 `SyntaxError`가 났지만, Codex가 표준입력 방식으로 다시 실행해 해결했다. Python이나 라이브러리가 망가진 문제가 아니라 **명령어를 전달하는 방식의 문제**였다는 점도 배웠다.
+
+PyMuPDF의 `fitz` import에서는 앞으로 `pymupdf`를 쓰라는 `FutureWarning`이 나왔다. 지금 실행을 막지는 않지만, 나중에 코드에서 정리할 부분이다.
+
+이번 확인으로 **VS Code에서 직접 실행한 Python과 Codex가 명령어로 사용한 Python이 같은 가상환경이라는 것을 확인했다.** 앞으로는 로컬 코드 분석과 테스트를 Codex에 맡기고 내가 결과를 확인하면서 개발할 수 있을 것 같다.
+
+다음 목표는 PostgreSQL 설치 및 FastAPI 연결이다. 아직 독립 DB·로그인·파일 저장소까지 구성한 건 아니고, 이번에 검증한 건 개발 도구와 Python 실행환경이다.
