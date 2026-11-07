@@ -365,269 +365,164 @@ ExamFlow는 전체 요약, 시험 핵심 요약, 예상문제를 제공하는 �
 
 ---
 
-## 08. Atoms 외부에서 로컬 개발환경 직접 구축 — 2026.11.04
+---
 
-### 1. 개발 방향을 바꾸게 된 이유
+## 08. Atoms에서 가져온 ExamFlow를 내 노트북에서 실행해 보기 — 2026.11.04
 
-지금까지는 Atoms에서 ExamFlow를 만들고 테스트했지만, 앞으로는 AI 개발 도구에만 의존하지 않고 내가 직접 소스 코드를 수정하고 실행할 수 있는 환경을 만들고 싶었다.
+### 왜 직접 개발환경을 만들려고 했나
 
-Atoms에서 내려받은 코드를 GitHub에 보관하는 데서 끝나는 것이 아니라, 내 노트북에 프론트엔드·백엔드·DB를 하나씩 연결해 실제로 개발할 수 있는 구조가 목표다.
+처음에는 Atoms에서 AI 에이전트에게 요청하면서 ExamFlow를 만들었다. 어느 정도 웹사이트 형태가 갖춰지긴 했지만, 계속 오류를 수정하다 보니 크레딧도 들고 내가 코드를 직접 확인하기 어렵다는 생각이 들었다.
 
-오늘은 **Atoms에서 가져온 ExamFlow 소스 코드를 VS Code에서 직접 실행하는 것**까지 진행했다. 다만 실제 서비스의 인증·DB·파일 저장소를 Atoms에서 완전히 분리한 것은 아직 아니다.
+그래서 전에 GitHub에 백업했던 ExamFlow 코드를 이번에는 **내 VS Code에서 직접 열어 실행해 보기로 했다.** 단순히 코드를 보관하는 게 아니라, 나중에는 Atoms에 의존하지 않고 내 개발환경에서 수정하고 테스트하는 게 목표다.
 
-### 2. 사용한 개발환경
+### 직접 설치하고 실행한 과정
 
-- 노트북: Windows 11, Intel Core Ultra 5 225U, RAM 8GB, SSD 약 238GB
-- 소스 관리: 비공개 GitHub 저장소 \`yunhokim23/ExamFlow\`, GitHub Desktop, Git for Windows
-- 편집기: VS Code
-- 프론트엔드: Node.js 26.13.0, npm 11.20.0, pnpm 10, React·TypeScript·Vite
-- 백엔드: Python 3.12.10 가상환경(\`app/backend/.venv\`), FastAPI·Uvicorn·SQLAlchemy·PyMuPDF 등
-- 데이터베이스: PostgreSQL 사용 예정(로컬 서버 설치·연결은 아직 완료하지 않음)
+먼저 GitHub Desktop으로 ExamFlow 저장소를 Clone한 뒤 VS Code에서 열었다. GitHub Desktop을 깔았어도 VS Code에서는 Git을 찾을 수 없다고 나와 Git for Windows를 따로 설치했다.
 
-### 3. 오늘 실제로 성공한 작업
+그다음 프론트엔드 실행에 필요한 Node.js를 설치했다. Python도 처음에는 명령어가 아예 인식되지 않았다. 처음 설치된 버전은 3.15.2였는데 라이브러리 호환성이 걱정돼서 **Python 3.12.10을 추가로 설치**하고, 백엔드 폴더에 `.venv` 가상환경을 만들었다.
 
-**① GitHub 코드를 내 노트북에서 열기**
+파이썬은 `requirements.txt`에 있는 라이브러리를 한 번에 설치했다. 설치 로그에 오류처럼 보이는 문구가 많아서 걱정했는데, 실제로는 `Successfully installed`가 출력됐고 주요 라이브러리도 정상 설치됐다.
 
-GitHub Desktop으로 저장소를 Clone하고 VS Code에서 ExamFlow 프로젝트를 열었다. 이제 수정한 파일을 GitHub Desktop으로 확인하고 Commit/Push할 수 있는 작업 환경을 마련했다.
+프론트엔드에서는 `corepack`을 찾을 수 없다는 오류가 났다. 그래서 `npm.cmd`로 pnpm을 따로 설치하고 `pnpm.cmd dev`를 실행했다.
 
-**② Node.js와 Python 설치**
+**결과적으로 브라우저에서 `http://localhost:3000`으로 ExamFlow 홈페이지가 열렸다.** Atoms 화면과 거의 똑같이 보여서 처음에는 Atoms 사이트가 열린 줄 알았지만, 실제로는 내 노트북에서 React 코드를 실행한 것이었다.
 
-처음에는 \`node\`·\`npm\`·\`python\`·\`py\` 명령어가 인식되지 않았다. Node.js를 설치하고, Python Install Manager를 통해 Python 3.15.2도 설치했다. 그런데 기존 라이브러리와의 호환성을 고려해 ExamFlow용 Python 3.12.10을 추가 설치한 후 \`.venv\` 가상환경을 만들었다.
+이어서 FastAPI 백엔드도 실행했다.
 
-\`requirements.txt\`를 이용해 백엔드 라이브러리를 설치했고 \`Successfully installed\` 메시지와 FastAPI·PyMuPDF·SQLAlchemy의 패키지 정보를 확인했다.
-
-**③ 프론트엔드 직접 실행**
-
-처음에는 \`corepack\` 명령어가 인식되지 않았다. 그래서 npm으로 pnpm을 별도로 설치하고 \`app/frontend\`의 의존성을 설치했다.
-
-\`pnpm.cmd dev\` 실행 후 **Vite 5.4.21**이 \`http://localhost:3000\`에서 정상 실행됐다. 크롬에서 실제 ExamFlow 홈페이지가 표시되는 것까지 확인했다.
-
-**④ 백엔드 직접 실행**
-
-\`app/backend\`에서 다음 명령어로 Python 서버를 실행했다.
-
-\`\`\`powershell
+```powershell
+cd app/backend
 .\.venv\Scripts\python.exe -m uvicorn main:app --reload --port 8000
-\`\`\`
+```
 
-\`Application startup complete\` 메시지가 나왔고 \`http://localhost:8000/docs\`에서 ExamFlow 프로젝트·파일 업로드·인증·저장소 API 목록이 보였다.
+`Application startup complete` 메시지가 출력됐고, `http://localhost:8000/docs`에서 API 목록도 확인했다. `/health`는 `{"status":"healthy"}`가 나왔다.
 
-\`/health\` 검사 결과는 \`{"status":"healthy"}\`로 정상이다. 따라서 **프론트엔드와 백엔드가 각각 로컬에서 켜지는 것까지는 성공했다.**
+### 실행은 성공했는데 DB는 왜 안 됐을까?
 
-### 4. 진행하면서 막혔던 문제
+여기서 한 가지를 새롭게 알게 됐다. **홈페이지가 보이고 API 서버가 실행되는 것과 서비스 전체가 정상 작동하는 건 다른 문제였다.**
 
-| 문제 | 확인한 원인 및 대응 | 결과 |
-| --- | --- | --- |
-| VS Code에서 Git을 찾을 수 없다는 경고 | GitHub Desktop과 별도로 Git for Windows 설치 | 설치 완료 |
-| \`python\`, \`py\` 명령어를 찾지 못함 | Python 설치 및 VS Code 터미널 재시작 | 해결 |
-| Python 최신 버전 호환성 우려 | Python 3.15는 남겨두고 3.12.10을 별도 설치 | 가상환경 생성 성공 |
-| 이미 \`app/backend\`에 있는데 \`cd app/backend\`를 다시 입력 | 현재 터미널 경로를 확인해야 한다는 점 학습 | 설치 자체에는 영향 없음 |
-| \`corepack\` 명령어가 인식되지 않음 | npm으로 pnpm 10 별도 설치 | Vite 실행 성공 |
-| \`fitz\` 관련 \`FutureWarning\` 출력 | 앞으로 \`import pymupdf\`로 수정할 부분인지 검토 | 서버 실행을 막는 오류는 아님 |
-| \`/database/health\`가 \`unhealthy\` 반환 | \`Test-Path Env:DATABASE_URL\` 결과 \`False\` 확인 | DB 연결은 아직 미완료 |
+DB 상태를 확인해 보니 `/database/health`는 `{"status":"unhealthy","service":"database"}`였고, PowerShell에서 `Test-Path Env:DATABASE_URL`을 실행했을 때 `False`가 나왔다.
 
-### 5. 프론트엔드·백엔드 실행과 실제 서비스 연결은 다르다는 점
+코드를 살펴보니 Atoms에서 사용하던 로그인 SDK와 파일 저장소 연결 방식도 아직 남아 있었다. 서버 자체는 실행됐지만, 회원가입·프로젝트 저장·파일 업로드까지 독립적으로 돌아가는 상태는 아니었다.
 
-처음에는 로컬 홈페이지와 API 문서가 뜨면 전체 사이트가 실행된 것으로 생각할 수 있었지만, 직접 확인해 보니 다르다는 것을 알게 됐다.
+수업 시간에 DBeaver로 Oracle SQL을 다뤘고, RAG 실습에서는 PostgreSQL을 접했기 때문에 앞으로는 **ExamFlow 전용 PostgreSQL DB를 만들어 DBeaver로 확인**해 보고 싶다. DBeaver는 DB 자체가 아니라 DB에 접속해 관리하는 도구라는 점도 이번에 확실히 알게 됐다.
 
-- 프론트엔드: \`localhost:3000\`에서 화면 표시 성공
-- 백엔드: \`localhost:8000\`에서 API 서버 실행 성공
-- DB: \`/database/health\` 검사 실패, 현재 터미널에 \`DATABASE_URL\` 없음
-- 사용자 인증: 로컬 로그인·회원가입 동작 미검증
-- 파일 저장: Atoms Cloud 의존 부분이 남아 있어 실제 업로드 미검증
+### 데이터베이스, 파일 저장소, RAG를 이해하며 느낀 점
 
-추가로 소스 코드를 확인해 보니 \`main.py\`는 기본적으로 \`MGX_IGNORE_MODULE_INIT=True\`일 때 시작 과정의 DB 초기화를 건너뛰고, \`core/database.py\`는 DB에 연결하려면 \`DATABASE_URL\`이 필요하다.
+처음에는 회원정보, PDF 파일, RAG 자료를 전부 데이터베이스 하나에 넣으면 되는 것 아닌가 싶었다. 알아보니 원본 PDF나 녹음파일은 파일 저장소에 두고, 사용자·프로젝트·파일 정보 및 청크와 임베딩은 PostgreSQL에 저장하는 식으로 나눌 수 있었다.
 
-또한 \`app/frontend/src/lib/api.ts\`는 Atoms Web SDK를 사용하고, \`services/examflow_storage.py\`의 실제 저장소 구현은 현재 Atoms 방식만 지원한다.
+그리고 **AI가 데이터베이스에 알아서 들어가 자료를 읽는 게 아니라**, 우리가 만든 백엔드가 관련 자료를 검색해 질문과 함께 AI에게 전달한다는 점을 이해했다.
 
-따라서 **오늘의 성공은 서버 실행 환경 구축이지, Atoms로부터 완전한 독립이나 업로드 기능 검증 완료가 아니다.** DB 연결 실패의 세부 원인은 다음 테스트에서 추가 확인할 계획이다.
+그러고 보니 수업에서 배운 청킹, Vector Search, Hybrid Search, 골든셋 평가가 왜 중요한지 연결됐다. 단순히 AI에게 질문을 잘 쓰는 것만이 아니라, **그 질문에 필요한 정확한 근거를 찾아서 AI에게 전달하는 과정 자체가 답변의 정확도와 연결되는 것**이었다.
 
-### 6. 데이터베이스와 비용에 대한 정리
+ExamFlow에서는 이 차이를 잘 활용하고 싶다. 전체 요약은 검색된 몇 개의 청크만 보고 끝내면 누락이 생길 수 있으므로 전체 자료를 순서대로 처리하고, 시험 핵심 요약과 예상문제는 교수 강조 내용과 출처를 우선 반영하도록 설계할 생각이다. 아직 RAG 구현이나 정확도 개선 실험을 완료한 건 아니다.
 
-데이터베이스이해와활용 수업에서는 DBeaver로 Oracle SQL을 실습했고, RAG 실습에서는 PostgreSQL·pgvector 기반 구조도 학습했다.
+### 오늘까지 확인한 것
 
-앞으로 ExamFlow에서는 **로컬 개발용 PostgreSQL을 따로 설치하고 DBeaver로 데이터를 확인하는 방식**을 검토하고 있다. DBeaver는 DB 자체가 아니라 데이터베이스에 연결해 SQL을 작성하고 관리하는 프로그램이므로 PostgreSQL 서버는 별도로 준비해야 한다.
+- [x] GitHub 소스를 노트북 VS Code에서 열기
+- [x] Git·Node.js·Python 3.12·pnpm 설치
+- [x] ExamFlow 백엔드 가상환경과 라이브러리 설치
+- [x] React 홈페이지 로컬 실행
+- [x] FastAPI 서버 실행 및 API 문서 확인
+- [x] DB 연결 실패와 서버 실행 성공을 구분
+- [ ] 로컬 PostgreSQL 설치 및 연결
+- [ ] Atoms 로그인·파일 저장소 의존성 분리
+- [ ] 실제 브라우저 파일 업로드 검증
 
-VS Code, Git, Python, React, FastAPI, 로컬 PostgreSQL 등을 이용한 개인 개발에는 별도 월 서버 이용료가 필요하지 않다. 다만 나중에 다른 사용자가 인터넷에서 접근하는 서비스를 운영할 때는 호스팅·스토리지·AI API 비용을 계산해야 한다.
+### 다음에 다시 켤 때
 
-현재 노트북은 RAM 8GB이므로 우선 웹서버·DB·가벼운 테스트 중심으로 진행하고, 무거운 AI 모델을 로컬에서 직접 돌리는 일은 별도로 판단하기로 했다.
+VS Code를 종료할 때는 프론트엔드·백엔드 터미널에서 각각 `Ctrl+C`를 눌러 서버를 멈춘 뒤 닫으면 된다. 설치한 라이브러리나 소스 코드가 지워지는 건 아니다.
 
-### 7. 다음 작업
+다음에 다시 실행할 때는 프로젝트 루트 기준으로 두 터미널을 연다.
 
-- [x] GitHub 소스 코드를 노트북에서 열고 관리할 환경 마련
-- [x] Node.js·Python 3.12·Git·pnpm 설치
-- [x] 프론트엔드 로컬 실행 및 홈페이지 표시 확인
-- [x] FastAPI 로컬 실행 및 API 문서 확인
-- [x] 서버 Health Check 성공·DB Health Check 실패 구분
-- [ ] 개인 개발용 PostgreSQL 설치 및 \`examflow_dev\` 등 별도 DB 구성
-- [ ] DB 환경변수 안전하게 설정하고 Alembic 마이그레이션 적용
-- [ ] DB 연결 확인 및 프로젝트 생성·조회 테스트
-- [ ] Atoms 인증 SDK 의존성 점검과 독립적인 로그인 설계
-- [ ] 로컬 파일 저장 또는 별도 객체 저장소 어댑터 구현
-- [ ] PDF·TXT·음성 파일 업로드를 브라우저에서 실제 검증
-- [ ] 수정한 코드의 테스트 결과를 Commit 및 개발일지에 계속 기록
-
-**현재 상태: 로컬 개발용 프론트엔드·백엔드 실행 성공, 독립 DB·인증·파일 저장소 구성은 진행 전.**
-
-*이 기록은 2026.11.04에 실제로 실행하고 확인한 결과를 중심으로 작성했다. 아직 테스트하지 않은 기능을 성공한 것으로 기록하지 않는다.*
-
-
-### 8. RAG 구조를 이해하면서 깨달은 점 — 2026.11.04 추가
-
-오늘 데이터베이스·파일 저장소·RAG·AI 모델의 관계를 하나씩 정리하면서 수업에서 배운 내용이 왜 중요한지 이해하게 됐다.
-
-처음에는 RAG가 AI가 스스로 자료를 저장하고 찾아보는 기술이라고 막연하게 생각했다. 그런데 실제 구조를 알아보니, PDF 원본은 파일 저장소에 보관하고, 파일 정보·청크·임베딩 벡터는 PostgreSQL 같은 데이터베이스에 저장할 수 있다는 걸 알게 됐다.
-
-그리고 사용자가 질문하면 **백엔드에서 관련 근거를 검색하고, 그 근거를 질문과 함께 AI에게 전달해서 답변을 생성하는 구조**라는 점을 이해했다.
-
-특히 수업 때 배운 구조 기반·고정 길이 청킹, Vector Search, Keyword TS/TRGM, Hybrid Search, 골든셋 평가는 단순히 DB에서 자료를 검색하는 연습이 아니라, **AI가 답변할 때 필요한 근거를 더 정확하게 찾고 제공하는 방법을 비교하고 검증하는 것**이었다.
-
-내가 느낀 핵심은 다음과 같다.
-
-> AI에게 질문을 잘하는 것도 중요하지만, 그 질문을 답할 수 있는 **정확한 자료와 근거를 AI에게 함께 전달하는 과정**이 더 중요할 수 있다. RAG 정확도 개선은 단순히 프롬프트를 예쁘게 작성하는 문제가 아니라, 파싱·청킹·검색·재정렬·근거 검증까지 이어지는 전체 데이터 처리 구조의 문제다.
-
-이 관점에서 ExamFlow의 목표인 전체 요약·시험 핵심 요약·예상문제도 각각 다르게 설계해야 한다는 점을 다시 확인했다.
-
-- 전체 요약: 검색 결과 몇 개만 보고 요약하면 누락이 생기므로 모든 자료를 순서대로 처리하고 누락을 확인할 것
-- 시험 핵심 요약: 교수 강조 내용과 시험정보를 관련 근거와 함께 우선 검색·반영할 것
-- 예상문제: 문항에 사용한 근거와 AI가 작성한 정답·해설을 별도로 검증할 것
-
-단순히 AI 모델을 더 좋은 것으로 교체하는 것이 아니라 **입력 자료가 어떻게 처리되고 어떤 근거가 모델에 전달되는지 직접 설계하고 실험해야 한다**는 방향이 더욱 명확해졌다.
-
-현재는 개념 이해와 구조 설계 단계다. 실제 청킹·임베딩·검색 파이프라인 구현 및 정확도 향상은 아직 검증하지 않았다.
-
-### 9. 로컬 개발환경 종료 및 재실행 방법
-
-개발을 마칠 때는 React/Vite 실행 터미널과 FastAPI/Uvicorn 실행 터미널에서 각각 \`Ctrl+C\`로 서버를 중지하고 VS Code를 종료한다. 종료해도 Clone한 코드, Python 가상환경, 설치한 라이브러리는 남는다.
-
-다음에 다시 개발할 때는 GitHub Desktop에서 ExamFlow를 열고 VS Code에서 프로젝트 루트 기준 두 개의 터미널을 사용한다.
-
-\`\`\`powershell
+```powershell
 # 터미널 1 — 프론트엔드
 cd app/frontend
 pnpm.cmd dev
-\`\`\`
+```
 
-\`\`\`powershell
+```powershell
 # 터미널 2 — 백엔드
 cd app/backend
 .\.venv\Scripts\python.exe -m uvicorn main:app --reload --port 8000
-\`\`\`
-
-- 프론트엔드: \`http://localhost:3000\`
-- 백엔드 API 문서: \`http://localhost:8000/docs\`
-- 서버 실행 확인은 되었지만 DB, 인증, 저장소의 로컬 독립 구성이 끝난 것은 아니므로 이어서 진행할 계획이다.
-
+```
 
 ---
 
-## 09. VS Code에 AI 코딩 에이전트를 연결하는 방법 탐색 — 2026.11.07
+## 09. Claude Code를 보고 VS Code에 Codex 연결하기 — 2026.11.07
 
-### 새롭게 알게 된 점
+### Codex를 찾아본 이유
 
-기존에는 ChatGPT와 대화하면서 안내받은 코드를 내가 직접 VS Code 터미널에 입력하고, 오류가 생기면 결과를 복사해서 다시 질문했다.
+지난번 로컬 개발환경을 만들면서 ChatGPT에게 설치 명령어를 하나씩 물어보고, 내가 직접 VS Code 터미널에 입력하고, 오류가 나면 복사해서 다시 질문하는 일을 반복했다.
 
-그런데 Claude Code처럼 **OpenAI Codex IDE 확장 프로그램을 VS Code에 연결하면 AI 코딩 에이전트가 현재 작업 폴더의 코드를 확인하고, 파일을 수정하고, 필요한 명령어·테스트를 실행하는 방식으로 개발할 수 있다**는 것을 알게 되었다.
+처음 배우는 입장이라 원리를 이해하는 데는 도움이 됐지만, **명령어 하나 실행할 때마다 채팅창을 왔다 갔다 해야 하는 게 꽤 불편했다.**
 
-즉, 단순한 챗봇이나 자동완성과 다르게 AI에게 실제 프로젝트의 코드를 읽고 작업하도록 요청할 수 있다는 점을 이해했다. 작업 권한과 네트워크 접근은 설정이나 승인에 따라 달라지고, AI가 모든 변경을 정확하게 처리한다고 보장할 수는 없다.
+그러다 Claude Code처럼 AI를 실제 개발환경에 붙여서 프로젝트를 읽고 명령어까지 실행하게 할 수 있다는 걸 알게 됐다. 처음에는 이걸 무슨 커넥션 기능이라고 생각했는데, 찾아보니 OpenAI에도 **Codex라는 코딩 에이전트와 VS Code 확장 프로그램**이 있었다.
 
-### ExamFlow에 적용해 보려는 방법
+그래서 ExamFlow 개발을 조금 더 효율적으로 하려고 VS Code에 OpenAI 공식 Codex를 설치했다. 단순히 코드를 추천받는 게 아니라, Codex가 지금 열려 있는 파일을 읽고 직접 테스트하고 필요한 수정까지 도와줄 수 있다는 점이 가장 마음에 들었다.
 
-- VS Code의 **OpenAI 공식 Codex 확장 프로그램**을 설치하고 ChatGPT 계정으로 로그인하기
-- 기존 \`ExamFlow\` 폴더에서 프론트엔드·백엔드·설치된 라이브러리를 먼저 분석시키기
-- 현재 로컬 React(Vite)·FastAPI 실행 성공, PostgreSQL·인증·파일 저장소 미연결 상태를 설명하기
-- 처음에는 **코드 읽기 및 개발계획 설명**부터 요청하고, 변경·패키지 설치·DB 조작은 승인 후 단계적으로 진행하기
-- 수정 전후 Git 변경 내역을 비교하고 테스트 결과를 직접 확인하기
-- 발견한 문제와 해결 과정을 계속 \`docs/DEVLOG.md\`에 기록하기
+다만 내가 아직 개발을 배우는 중이니 AI가 마음대로 전부 수정하는 방식보다는, **먼저 이유와 계획을 설명받고 내가 이해한 다음 진행하는 방식**으로 사용하려고 한다.
 
-### 주의 및 현재 상태
+### 연결하면서 겪은 문제
 
-이 기록을 작성한 시점에는 **Codex 확장 프로그램 설치·로그인·실제 코드 자동 수정 여부를 아직 확인하지 않았다.** 우선 도구가 제공하는 기능과 설치 방법을 알아본 단계이다.
+처음에는 VS Code 상단의 `Sign In` 버튼을 Codex 로그인이라고 생각했지만, 실제로는 GitHub Copilot 로그인 화면이었다. 오른쪽 `Codex` 탭에서 진행해야 한다는 것을 알게 됐다.
 
-로컬 작업을 수행하는 Codex와 브라우저 ChatGPT 대화는 서로 구분되므로, Codex에 기존 ExamFlow 설계·정책·남은 문제를 전달할 때는 GitHub의 README, DEVLOG, RAG_DESIGN과 현재 코드를 근거로 설명하도록 할 계획이다.
+Codex를 설치하고 Setup을 진행한 뒤에는 오른쪽 창이 비어 있거나 다음 오류가 나타났다.
 
-*향후 실제 설치 및 첫 번째 코드 분석·수정 테스트가 끝나면 그 결과를 추가 기록할 예정이다.*
-
-
----
-
-## 10. VS Code Codex 확장 프로그램 UI 시작 오류 발견 — 2026.11.07
-
-### 실제 발생한 현상
-
-OpenAI 공식 \`Codex – OpenAI's coding agent\` 확장 프로그램을 설치했다. 처음에는 설치 후 설정(Setup) 안내가 나타났으나, 이후 오른쪽 Codex 사이드바가 비어 있고 \`Developer: Reload Window\`로 새로고침했을 때 다음 오류가 표시됐다.
-
-\`\`\`text
+```text
 Codex could not start
 The extension could not start its user interface.
-\`\`\`
+```
 
-기존 ExamFlow의 React·FastAPI 소스 코드 문제와는 별개로, **VS Code 확장 프로그램 자체의 UI 초기화 문제**로 보인다.
+한 번은 VS Code 창 전체에 `The window is not responding` 메시지도 떴다. 다른 Windows 사용자에게도 비슷한 Codex 확장 오류가 보고된 사례가 있어서 버전 변경이나 창 다시 열기 같은 해결 방법을 알아봤다. **내 경우 정확히 무엇 때문에 오류가 났고 어떻게 해결됐는지는 아직 모른다.** 확장 버전을 실제로 바꿨다고 확인한 것도 아니다.
 
-### 조사 내용과 대응 예정
+이후 오른쪽 Codex 채팅창에서 질문을 보내자 `Worked for 1m 29s`, 도구 실행 기록과 함께 응답이 나왔다. 적어도 **Codex 채팅과 명령 실행 기능이 동작하는 단계까지는 확인**한 것이다.
 
-2026년 10월 말부터 OpenAI Codex GitHub 이슈에서 Windows용 확장 프로그램 \`26.1021.22027\`에 동일한 오류가 보고된 것을 확인했다. 일부 사용자는 이전 버전 \`26.1007.21434\`로 변경한 후 사이드바가 정상 표시됐다고 보고했다.
+### Codex와 Python은 같은 연결일까?
 
-- 관련 이슈: https://github.com/openai/codex/issues/56691
-- 관련 이슈: https://github.com/openai/codex/issues/57344
+처음에는 Codex를 설치하면 자동으로 내 Python과 연결된다고 생각했다. 그런데 Codex가 채팅·명령을 실행하는 것과, 실제로 **ExamFlow의 Python 3.12 가상환경을 사용하는 것**은 별도 확인이 필요했다.
 
-현재 사용 중인 Codex 확장 버전을 아직 직접 확인하지 못했으므로 **동일 원인으로 확정하지 않았다**. 우선 공식 OpenAI 확장의 톱니바퀴 메뉴에서 \`Install Another Version...\`을 이용해 이전 버전으로 변경하는 방법을 안내했다.
+내 프로젝트에는 `app/backend/.venv/Scripts/python.exe`라는 Python 실행 파일이 있다. VS Code에서 이 경로를 인터프리터로 선택할 수 있고, Codex도 명령어로 같은 파일을 직접 실행하도록 요청할 수 있다. 단, VS Code에서 인터프리터를 고른 사실만으로 Codex가 자동으로 동일한 환경을 사용한다고 단정할 수는 없다.
 
-**현재 결과:** 오류 확인 및 유사 사례 조사 완료. 버전 변경 후 정상 실행 여부는 아직 확인 전이다.
+또한 Codex는 ChatGPT 계정으로 사용하는 방식과 별도 API 키를 사용하는 방식이 있다는 걸 알게 됐다. 앞으로는 어떤 방식으로 로그인했는지와 사용량을 확인하면서 사용할 예정이다.
 
-### 얻은 교훈
+### 연결 후 실제 확인한 결과
 
-로컬 웹서비스 오류와 개발도구 자체의 오류를 구분해서 진단해야 한다. 오류가 발생해도 ExamFlow 소스 코드나 Python·Node.js를 바로 재설치하기보다는, 오류 메시지·발생 위치·확장 버전·공개된 동일 사례를 먼저 확인하기로 했다.
+**내가 VS Code PowerShell 터미널에서 직접 확인한 내용**은 다음과 같다.
 
+```text
+Test-Path .\app\backend\.venv\Scripts\python.exe
+True
 
-### 2026.11.07 추가 관찰 — Codex 오류 이후 VS Code 창 전체 멈춤
+.\app\backend\.venv\Scripts\python.exe --version
+Python 3.12.10
+```
 
-Codex 사이드바의 UI 시작 오류를 확인한 직후 VS Code에서 \`The window is not responding\` 대화상자가 표시됐다. 스크린샷에서는 Codex 패널에 로고만 남아 있고, 편집기 전체가 응답하지 않는 상태였다.
+`pip show`로도 다음 라이브러리가 설치돼 있는 것을 확인했다.
 
-OpenAI Codex의 공개 GitHub 이슈 **#58156**에서도 Windows, 확장 버전 \`26.1021.22027\` 환경에서 **동일한 두 오류가 연속해서 나타나고, 이전 버전 \`26.1007.21434\`로 변경해 해결했다는 사례**가 확인됐다.
+| 라이브러리 | 확인된 버전 |
+| --- | --- |
+| FastAPI | 0.162.0 |
+| SQLAlchemy | 2.1.8 |
+| PyMuPDF | 2.1 |
 
-참고 이슈: https://github.com/openai/codex/issues/58156
+그리고 Python으로 `pymupdf`를 불러오는 테스트에서도 `PyMuPDF: OK`가 나왔다.
 
-다만 내 노트북의 설치 버전은 아직 확인하지 않았고, 원인도 확정하지 않았다. 대응 순서는 **VS Code Reopen → OpenAI Codex 버전 확인 → 이전 버전 설치 → 다시 실행해 검증**으로 정했다. 계속 멈춘다면 Codex 확장을 비활성화해 편집기 자체가 정상 작동하는지 분리 테스트할 계획이다.
+따라서 **내 로컬 ExamFlow Python 가상환경은 정상적으로 사용할 수 있다.** Codex에도 동일한 실행 파일을 확인해 달라고 요청했지만, Codex가 직접 실행한 명령의 최종 결과는 아직 따로 기록하지 않았다. 두 결과를 비교해 확인할 계획이다.
 
-**현재 결과: 전체 창 응답 없음 현상 추가 확인. 원인 확정 및 복구 성공 여부는 미검증.** ExamFlow 소스와 DB는 변경하지 않았다.
+### 앞으로 Codex를 어떻게 사용할지
 
+이번 경험을 통해 코딩 에이전트가 개발을 훨씬 편하게 해줄 수는 있지만, 실제로 어떤 환경에서 명령을 실행했고 무엇을 바꿨는지는 내가 확인해야 한다는 생각이 들었다.
 
-### 2026.11.07 추가 확인 — VS Code Codex 실제 실행 및 사용량 개념 이해
+앞으로는 ChatGPT에서 설계 방향이나 모르는 개념을 정리하고, **VS Code Codex에서 실제 코드를 분석·수정·테스트**한 다음, GitHub Desktop으로 변경사항을 확인해서 Commit/Push하는 방식으로 진행해 보려고 한다.
 
-앞서 Codex 사이드바가 열리지 않고 VS Code가 멈추는 오류를 겪었지만, 이후 Codex 채팅창에서 직접 질문했을 때 화면에 \`Working for 1m 23s\`, \`Loaded a tool, ran a command\`가 표시됐다. Codex는 "현재 작업 폴더와 파이썬 실행 환경을 확인해서 어떤 환경에서 작업할 수 있는지 살펴보겠다"고 응답하며 실제 로컬 환경 확인 작업을 시작했다.
+당장 다음 목표는 다음과 같다.
 
-**확인된 사실:** Codex 에이전트가 VS Code에서 메시지를 처리하고 도구·명령을 실행하는 단계까지 동작했다. 다만 명령의 최종 결과, 수정 권한 및 실제 코드 변경 성공 여부는 아직 확인하지 않았다. 이전 UI 멈춤 현상의 정확한 원인이나 해결된 이유도 아직 확정하지 않았다.
+- [x] OpenAI 공식 Codex VS Code 확장 설치 및 채팅·도구 실행 확인
+- [x] VS Code 터미널에서 Python 3.12 가상환경과 주요 라이브러리 확인
+- [ ] Codex가 같은 Python 실행 파일로 검사한 결과까지 확인
+- [ ] Codex에 기존 README·DEVLOG·RAG_DESIGN을 읽히고 ExamFlow 구조 분석
+- [ ] PostgreSQL 로컬 설치 및 FastAPI 연결
+- [ ] 로그인·파일 저장소를 Atoms에서 독립시키는 작업 계획과 테스트
 
-새롭게 알게 된 점은 **Codex를 ChatGPT 계정으로 로그인해 사용하는 방식과 별도 OpenAI API 키로 사용하는 방식의 과금 체계가 다르다**는 것이다.
+**현재까지는 개발 도구 연결과 환경 확인 단계다. Codex가 실제 소스 코드를 수정하거나 DB·파일 업로드를 완성했다고 기록하지 않는다.**
 
-- ChatGPT 계정 로그인: 가입 요금제에 포함된 Codex 사용량과 한도 적용
-- 별도 API 키 사용: OpenAI API 사용량에 따른 별도 과금
-- AI가 작업 폴더와 코드·명령 출력 등을 분석하는 과정에서 토큰 기반 사용량 소비
-- Python 실행이나 로컬 파일 수정 자체에는 별도의 OpenAI API 요금이 붙지 않지만, 그 과정을 AI가 분석하면 사용량이 소비될 수 있음
-
-현재 스크린샷으로 Codex의 **실제 로그인 계정과 인증 방식까지는 확인하지 못했다.** 설정에서 ChatGPT 계정 로그인 여부와 사용량을 확인한 뒤 개발 방식 및 비용을 관리할 계획이다.
-
-개발 방식도 **ChatGPT에서 설계·검토하고, VS Code Codex가 코드를 읽고 수정·실행하고, GitHub로 변경 이력을 관리하는 흐름**으로 점차 바꿔보려고 한다. 변경사항은 승인과 테스트 후 적용한다.
-
-
-### 2026.11.07 추가 — Codex 연결과 Python 가상환경 선택은 별개
-
-Codex와 실제 대화·명령 실행이 가능해진 후, "Codex가 내 Python에 정상적으로 연결된 것인지" 질문해 보았다. Codex는 대화와 명령 실행 자체는 가능하지만 Python 환경까지 정상적으로 확인된 것은 아니라고 답했다.
-
-여기서 구분해야 할 개념을 정리했다.
-
-- **Codex 확장 프로그램 연결:** VS Code에서 AI 에이전트가 프로젝트를 읽고 명령어를 실행할 수 있는 상태
-- **VS Code Python 인터프리터 선택:** 편집기의 실행·디버깅·자동완성에 사용할 Python 실행 파일 지정
-- **Codex가 실제 Python을 사용하는지 확인:** Codex가 어느 작업 폴더·실행 환경에서 어떤 Python 경로로 명령을 실행했는지 결과로 확인해야 하는 별도의 검증
-- **로컬 Python 환경:** 기존에 만든 \`app/backend/.venv/Scripts/python.exe\`는 Python 3.12.10이고 FastAPI·SQLAlchemy·PyMuPDF 등을 설치한 가상환경이다. 새로 만들거나 라이브러리를 다시 설치할 필요는 없다.
-
-이 차이를 이해하기 위해 VS Code에서 \`Python: Select Interpreter\`를 열어 \`app/backend/.venv/Scripts/python.exe\`를 선택하고, 프로젝트 루트에서 다음처럼 **실행 파일 경로를 직접 지정**해 버전과 주요 패키지 import를 점검하기로 했다.
-
-\`\`\`powershell
-.\app\backend\.venv\Scripts\python.exe -c "import sys, fastapi, sqlalchemy, pymupdf; print(sys.version); print(sys.executable); print(fastapi.__version__, sqlalchemy.__version__)"
-\`\`\`
-
-그 후 Codex에도 같은 명령어를 **읽기·확인 목적만으로** 실행하게 요청하고, VS Code 터미널 결과와 비교할 예정이다. Codex가 다른 실행 환경(예: WSL)을 사용 중이면 그대로 확인하고, 허락 없이 환경을 추가 설치하거나 프로젝트 파일을 수정하지 않도록 요청한다.
-
-**현재 상태:** 검증 방법과 구분해야 할 설정을 정리한 단계이며, Codex에서 실제 \`.venv\` 사용이 성공했는지는 아직 확인되지 않았다.
