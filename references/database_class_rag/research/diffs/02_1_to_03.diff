@@ -1,0 +1,26 @@
+--- v2.1
++++ v3
+@@ -200,10 +200,14 @@
+ 
+ 
+ RERANK_ON = True
+-RERANK_CANDIDATES = 10
++# [v3 실험] 리랭킹 전에 살펴볼 후보를 10개 -> 20개로 확대합니다.
++# 최종 근거 수는 화면의 k가 결정합니다. k=5를 유지해 비교하세요.
++RERANK_CANDIDATES = 20
+ 
+ 
+ def rerank(question: str, candidates: list[dict], k: int = 5) -> list[dict]:
++    # [v3 진단] 사이트가 실제로 후보 20개를 넘겼는지 실행 로그로 확인합니다.
++    print(f"[rerank] candidates_in={len(candidates)}, final_k={k}")
+     if not candidates:
+         return []
+     try:
+@@ -221,6 +225,7 @@
+         c["score"] = float(scores[i])
+         c["rank"] = new_rank
+         out.append(c)
++    print(f"[rerank] candidates_out={len(out)}")
+     return out
+ 
+ 

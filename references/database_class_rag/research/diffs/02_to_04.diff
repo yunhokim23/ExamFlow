@@ -1,0 +1,63 @@
+--- v2_baseline.py
++++ v4_vector_safety.py
+@@ -117,8 +117,39 @@
+     ]
+ 
+ 
++
++# [v4 실험] 벡터 검색 상위 60%를 후보로 보호하고 나머지 자리를
++# RRF 상위 결과로 채웁니다. 특정 논문 용어나 정답을 하드코딩하지 않습니다.
++def _preserve_vector_candidates(vector_items: list[dict], fused_items: list[dict], k: int):
++    if k <= 0:
++        return [], []
++
++    # k=10 -> 벡터 상위 6개 보존, k=5 -> 상위 3개 보존.
++    # 나머지 자리는 통합 검색 순위(RRF)에서 채웁니다.
++    reserve_n = min(len(vector_items), k, max(1, (k * 3 + 4) // 5))
++    fused_by_id = {item["chunk_id"]: item for item in fused_items}
++    chosen = {}
++    protected_ids = []
++    for item in vector_items[:reserve_n]:
++        cid = item["chunk_id"]
++        if cid not in chosen:
++            protected_ids.append(cid)
++            chosen[cid] = dict(fused_by_id.get(cid, item))
++
++    for item in fused_items:
++        if len(chosen) >= k:
++            break
++        chosen.setdefault(item["chunk_id"], dict(item))
++
++    # 최종 반환 순서는 선택된 후보의 RRF 점수순입니다.
++    # 보호된 벡터 후보는 하위 점수라도 목록에 남아서 리랭커가 볼 수 있습니다.
++    output = sorted(chosen.values(), key=lambda item: (-item["score"], str(item["chunk_id"])))
++    for idx, item in enumerate(output, 1):
++        item["rank"] = idx
++    return output[:k], protected_ids
++
+ # [변경 2] 벡터+키워드 하이브리드 검색.
+-# 바뀐 것은 이 retrieve 함수와 위 _rrf_fuse 도우미뿐입니다.
++# v4에서는 retrieve()의 후보 선정과 _preserve_vector_candidates()만 바뀝니다.
+ # parse/chunk/rerank/answer, 임베딩 모델, LLM, DB 테이블은 그대로 유지합니다.
+ def retrieve(question: str, k: int = 5, mode: str = "hybrid") -> list[dict]:
+     if k <= 0:
+@@ -193,9 +224,16 @@
+             print("[retrieve] 키워드 검색 결과가 없어 벡터 결과로 대체합니다")
+             return vector_items[:k]
+ 
+-        results = _rrf_fuse([vector_items, keyword_items], [1.0, 1.0], k=k)
+-        print(f"[retrieve] hybrid: vector={len(vector_items)}, "
+-              f"keyword={len(keyword_items)}, fused={len(results)}, k={k}")
++        # [v4 실험] 핵심 개선: 벡터 상위 후보 일부를 반드시 보존합니다.
++        # 벡터 검색이 유일하게 발견한 근거가 트라이그램 RRF에 밀려
++        # 리랭커에 전달되기 전에 사라지는 일을 줄이기 위한 실험입니다.
++        # 검색 결과의 총 개수 k는 바꾸지 않습니다.
++        fused = _rrf_fuse([vector_items, keyword_items], [1.0, 1.0], k=candidate_n * 2)
++        results, protected_ids = _preserve_vector_candidates(vector_items, fused, k)
++        print(f"[retrieve/v4] hybrid vector={len(vector_items)}, "
++              f"keyword={len(keyword_items)}, returned={len(results)}, "
++              f"protected_vector_ids={protected_ids}, "
++              f"selected_ids={[x['chunk_id'] for x in results]}")
+         return results
+ 
+ 
