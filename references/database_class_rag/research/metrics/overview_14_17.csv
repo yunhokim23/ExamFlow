@@ -1,0 +1,5 @@
+evaluation_id,date_kst,paper_label,mode_ui,k_ui,excerpts_per_question,overall,faithfulness,answer_relevance,context_precision,context_recall,answer_correctness,proper_refusal,evidence_level
+14,2026-11-11 15:02,"제조 설비 이상탐지를 위한 지도학습 및 비지도학습 모델 설계에 관한 연구.pdf",hybrid,5,5,80,98,74,50,100,63,100,screenshot_verified
+15,2026-11-11 15:08,"제조 설비 이상탐지를 위한 지도학습 및 비지도학습 모델 설계에 관한 연구.pdf",hybrid,10,8,84,90,63,75,100,75,100,screenshot_verified
+16,2026-11-11 15:10,"제조 설비 이상탐지를 위한 지도학습 및 비지도학습 모델 설계에 관한 연구.pdf",hybrid,20,8,87,92,78,75,100,76,100,screenshot_verified
+17,2026-11-11 15:21,"제조 설비 이상탐지를 위한 지도학습 및 비지도학습 모델 설계에 관한 연구.pdf",hybrid,20,8,79,90,74,50,100,69,100,screenshot_verified
