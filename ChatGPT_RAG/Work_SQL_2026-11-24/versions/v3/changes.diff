@@ -1,0 +1,61 @@
+--- v1/agent.py
++++ v3/agent.py
+@@ -77,15 +77,50 @@
+ 
+ 
+ def chunk(text: str, meta: dict) -> list[dict]:
+-    size, overlap = 500, 50
+-    step = size - overlap
+-    out = []
+-    for i in range(0, len(text), step):
+-        piece = text[i:i + size].strip()
+-        if piece:
++    # 문서의 번호 매긴 절과 Markdown 제목을 기준으로 묶는다.
++    heading = re.compile(
++        r"(?:#{1,6}[ \t]+|(?:[1-9]\d?[.)]|[1-9]\d?(?:\.\d{1,2})+\.?)[ \t]+)\S.{0,72}"
++    )
++    sections = []
++    title = ""
++    body = []
++    for line in text.splitlines():
++        if heading.fullmatch(line.strip()):
++            if title or body:
++                sections.append((title, "\n".join(body)))
++            title, body = line.strip(), []
++        else:
++            body.append(line)
++    if title or body:
++        sections.append((title, "\n".join(body)))
+ 
+-            out.append({"content": piece, "ord": len(out), "meta": dict(meta)})
+-    return out
++    result = []
++    for title, body in sections:
++        prefix = title + "\n" if title and body else ""
++        if not body:
++            body = title
++        limit = 500 - len(prefix)
++        start = 0
++        while start < len(body):
++            end = min(start + limit, len(body))
++            if end < len(body):
++                # 한 줄을 보존할 수 있으면 표 행·SQL 행의 중간에서 자르지 않는다.
++                boundary = body.rfind("\n", start + limit // 2, end + 1)
++                if boundary < 0:
++                    boundary = body.rfind(" ", start + limit // 2, end + 1)
++                if boundary > start:
++                    end = boundary
++            content = (prefix + body[start:end].strip()).strip()
++            if content:
++                result.append({"content": content, "ord": len(result), "meta": dict(meta)})
++            if end == len(body):
++                break
++            # 완전한 직전 줄이 60자 이내면 다음 조각에도 포함한다.
++            line_break = body.find("\n", max(start + 1, end - 60), end)
++            start = line_break + 1 if line_break >= 0 else end
++            while start < len(body) and body[start].isspace():
++                start += 1
++    return result
+ 
+ 
+ def retrieve(question: str, k: int = 5, mode: str = "hybrid") -> list[dict]:

@@ -1,0 +1,58 @@
+--- v4/agent.py
++++ v5/agent.py
+@@ -176,6 +176,45 @@
+     return out
+ 
+ 
++def _sql_tokens(sql: str) -> list[str]:
++    # 따옴표와 대괄호 안의 철자·공백은 보존한다.
++    tokens = re.findall(
++        r"""'(?:''|[^'])*'|"(?:""|[^"])*"|`(?:``|[^`])*`|\[(?:\]\]|[^\]])*\]|\w+|<>|!=|<=|>=|::|\|\||[^\s]""",
++        sql,
++    )
++    return [t.lower() if t.isascii() and t.isidentifier() else t for t in tokens]
++
++
++def _unsupported_sql_copy(question: str, text: str, contexts: list[dict]) -> bool:
++    if not re.search(r"원문|그대로|정확|verbatim|\bexact(?:ly)?\b", question, re.I):
++        return False
++
++    sql_start = r"(?:SELECT|WITH|CREATE|ALTER|DROP|INSERT|UPDATE|DELETE|MERGE|WHERE|ON|HAVING|JOIN|ORDER\s+BY|GROUP\s+BY)\b"
++    fence = r"`{3}[^\n`]*\n(.*?)`{3}"
++    excerpts = re.findall(fence, text, re.S)
++    prose = re.sub(fence, "", text, flags=re.S)
++    excerpts.extend(re.findall(r"`([^`\n]+)`", prose))
++    excerpts.extend(re.findall(r"(?im)^[ \t]*(" + sql_start + r"[^;\n]*;)", prose))
++    fragments = [_sql_tokens(s.strip().rstrip(";")) for s in excerpts
++                 if re.match(sql_start, s.strip(), re.I)]
++    fragments = [f for f in fragments if len(f) >= 3]
++    if not fragments:
++        asks_sql = re.search(sql_start + r"|\bSQL\b|쿼리|구문|정의문|명령문", question, re.I)
++        missing = re.search(r"(?:제공|명시|제시|기재|수록|언급).{0,19}(?:않|없)", text)
++        return bool(asks_sql and missing)
++
++    passages = [_sql_tokens(c["content"]) for c in contexts]
++    for tokens in fragments:
++        # 짧은 식은 전체를 대조한다. 긴 구문은 청크 경계를 고려해 연속 구간마다 확인한다.
++        width = min(12, len(tokens))
++        observed = {tuple(p[i:i + width]) for p in passages
++                    for i in range(len(p) - width + 1)}
++        if any(tuple(tokens[i:i + width]) not in observed
++               for i in range(len(tokens) - width + 1)):
++            return True
++    return False
++
++
+ def answer(question: str, contexts: list[dict]) -> dict:
+     refusal = {"text": "문서에서 찾을 수 없습니다.", "citations": [], "abstained": True}
+     if not contexts:
+@@ -195,7 +234,8 @@
+     footer = re.search(r"(?:^|\n)[ \t*]*근거[ \t]*ID[ \t*]*[:：][ \t*]*([^\n]*)\Z",
+                        raw, flags=re.IGNORECASE)
+     text = raw[:footer.start()].rstrip() if footer else raw
+-    if not text or "찾을 수 없습니다" in text or "모르" in text:
++    if (not text or "찾을 수 없습니다" in text or "모르" in text
++            or _unsupported_sql_copy(question, text, contexts)):
+         return refusal
+ 
+     citations = []

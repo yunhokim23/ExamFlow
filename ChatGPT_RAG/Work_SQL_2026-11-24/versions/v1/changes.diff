@@ -1,0 +1,10 @@
+--- v0/agent.py
++++ v1/agent.py
+@@ -154,4 +154,6 @@
+     if not cited:
+         cited = [c["chunk_id"] for c in contexts[:2]]
+     abstained = "찾을 수 없습니다" in text or "모르" in text
+-    return {"text": text, "citations": cited, "abstained": abstained}
++    if abstained:
++        return {"text": "문서에서 찾을 수 없습니다.", "citations": [], "abstained": True}
++    return {"text": text, "citations": cited, "abstained": False}

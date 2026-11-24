@@ -1,0 +1,46 @@
+--- v3/agent.py
++++ v4/agent.py
+@@ -177,18 +177,31 @@
+ 
+ 
+ def answer(question: str, contexts: list[dict]) -> dict:
++    refusal = {"text": "문서에서 찾을 수 없습니다.", "citations": [], "abstained": True}
+     if not contexts:
+-        return {"text": "문서에서 찾을 수 없습니다.", "citations": [], "abstained": True}
+-
++        return refusal
+ 
+     evidence = "\n".join(f"[{c['chunk_id']}] {c['content']}" for c in contexts)
+-    text = llm([{"role": "system", "content": SYSTEM_PROMPT},
+-                {"role": "user", "content": f"근거:\n{evidence}\n\n질문: {question}"}])
+-
+-    cited = [int(x) for x in re.findall(r"\[(\d+)\]", text)]
+-    if not cited:
+-        cited = [c["chunk_id"] for c in contexts[:2]]
+-    abstained = "찾을 수 없습니다" in text or "모르" in text
+-    if abstained:
+-        return {"text": "문서에서 찾을 수 없습니다.", "citations": [], "abstained": True}
+-    return {"text": text, "citations": cited, "abstained": False}
++    instruction = (
++        "질문에 직접 답하는 근거 문장 또는 표의 행을 골라 답하라. "
++        "SQL 구문, 열 이름, 연산자, 숫자와 단위는 그 근거에 쓰인 표현을 그대로 옮겨라. "
++        "비교나 이유를 묻는 경우에만 필요한 설명을 덧붙여라. "
++        "답변 뒤 마지막 줄은 '근거 ID: '로 시작하고, 실제로 사용한 발췌의 번호만 대괄호에 각각 적어라. "
++        "직접 근거가 부족하면 '문서에서 찾을 수 없습니다.'만 답하라."
++    )
++    raw = llm([{"role": "system", "content": SYSTEM_PROMPT},
++               {"role": "user", "content": f"{instruction}\n\n근거:\n{evidence}\n\n질문: {question}"}]).strip()
++    # 발췌 번호를 답변 끝에서만 읽어 SQL 안의 대괄호 식별자와 구별한다.
++    footer = re.search(r"(?:^|\n)[ \t*]*근거[ \t]*ID[ \t*]*[:：][ \t*]*([^\n]*)\Z",
++                       raw, flags=re.IGNORECASE)
++    text = raw[:footer.start()].rstrip() if footer else raw
++    if not text or "찾을 수 없습니다" in text or "모르" in text:
++        return refusal
++
++    citations = []
++    if footer:
++        available = {str(c["chunk_id"]): c["chunk_id"] for c in contexts}
++        for value in re.findall(r"\[(\d+)\]", footer.group(1)):
++            if value in available and available[value] not in citations:
++                citations.append(available[value])
++    return {"text": text, "citations": citations, "abstained": False}
