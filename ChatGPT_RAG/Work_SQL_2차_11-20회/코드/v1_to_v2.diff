@@ -1,0 +1,82 @@
+--- a/ChatGPT_RAG/Work_SQL_2026-11-24/versions/v1/agent.py
++++ b/ChatGPT_RAG/Work_SQL_2차_11-20회/코드/agent_v2.py
+@@ -77,14 +77,72 @@
+ 
+ 
+ def chunk(text: str, meta: dict) -> list[dict]:
+-    size, overlap = 500, 50
+-    step = size - overlap
+-    out = []
+-    for i in range(0, len(text), step):
+-        piece = text[i:i + size].strip()
+-        if piece:
++    # Keep headings, SQL blocks and table rows with the passage that explains them.
++    heading = re.compile(r"^(?:\d+\.\s+[A-Z가-힣]|\d+\.\d+(?:\.\d+)*\.?\s+\S)|^(?:abstract|conclusions?|references|서론|요약|결론)$", re.I)
++    sql_start = re.compile(r"^(?:SELECT|WITH|CREATE\s+TABLE)\b", re.I)
++    sql_line = re.compile(r"^(?:SELECT|FROM|WHERE|WITH|JOIN|ON|AND|OR|ORDER\s+BY|GROUP\s+BY|HAVING|LIMIT|(?:LEFT|RIGHT|INNER|OUTER)\s+JOIN)\b", re.I)
++    table_line = re.compile(r"^(?:\S+\s+)?[-+]?\d+(?:[.,]\d+)?%?(?:\s+[-+]?\d+(?:[.,]\d+)?%?)+$")
++    sections = []
++    title, lines = "", []
++    for raw in text.splitlines():
++        line = raw.strip()
++        if not line:
++            continue
++        if len(line) <= 110 and heading.match(line):
++            if title or lines:
++                sections.append((title, lines))
++            title, lines = line, []
++        else:
++            lines.append(line)
++    if title or lines:
++        sections.append((title, lines))
+ 
+-            out.append({"content": piece, "ord": len(out), "meta": dict(meta)})
++    out = []
++    for title, lines in sections:
++        prefix = title + "\n" if title else ""
++        limit = 760 - len(prefix)
++        units = []
++        block = []
++        kind = ""
++        for line in lines:
++            in_sql = kind == "sql" and (sql_line.match(line) or block[-1].rstrip().endswith((",", "(")))
++            if sql_start.match(line) or in_sql:
++                new_kind = "sql"
++            elif table_line.match(line) or (kind == "table" and re.match(r"^(?:Table|표)\s*[0-9]", line, re.I)):
++                new_kind = "table"
++            else:
++                new_kind = "prose"
++            if block and (new_kind != kind or (kind == "prose" and re.search(r"[.!?。][”’\")\]]?$", block[-1]))):
++                units.append("\n".join(block))
++                block = []
++            block.append(line)
++            kind = new_kind
++        if block:
++            units.append("\n".join(block))
++        # Oversized paragraphs are cut on line/word boundaries before packing.
++        pieces = []
++        for unit in units:
++            while len(unit) > limit:
++                mark = unit.rfind("\n", limit // 2, limit)
++                if mark < 0:
++                    mark = unit.rfind(" ", limit // 2, limit)
++                if mark < 0:
++                    mark = limit
++                pieces.append(unit[:mark].rstrip())
++                unit = unit[mark:].lstrip()
++            if unit:
++                pieces.append(unit)
++        window = []
++        for piece in pieces:
++            joined = "\n".join([*window, piece])
++            if window and len(joined) > limit:
++                out.append({"content": prefix + "\n".join(window), "ord": len(out), "meta": dict(meta)})
++                tail = window[-1]
++                window = [tail] if len(tail) <= 100 and len(tail) + 1 + len(piece) <= limit else []
++            window.append(piece)
++        content = (prefix + "\n".join(window)).strip()
++        if content:
++            out.append({"content": content, "ord": len(out), "meta": dict(meta)})
+     return out
+ 
+ 
