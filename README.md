@@ -15,6 +15,7 @@
 
 ## 문서
 
+- [`ChatGPT_RAG/`](ChatGPT_RAG/README.md): 데이터베이스이해와활용 SQL RAG 1~20회 실험, 최종 코드 v1·v2, 평가표 및 결과 보고서
 - [`docs/DEVLOG.md`](docs/DEVLOG.md): 날짜별 개발 기록, 장애 재현 및 검증 증거
 - [`docs/UPLOAD_FIX_GUIDE.md`](docs/UPLOAD_FIX_GUIDE.md): 1.5단계 업로드 안정화 패치와 적용/재검증 방법
 
