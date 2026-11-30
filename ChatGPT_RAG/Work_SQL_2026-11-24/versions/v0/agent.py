@@ -82,83 +82,91 @@ def parse(data: bytes, filename: str) -> dict: ## date 형태, file이름 문자
     return {"text": text, "pages": n_pages} ## 위에서 전처리 한 TEXT, 전체 페이지(변환없음) 반환 
 
 # ----------------------------------------------------------------------------------------
-def chunk(text: str, meta: dict) -> list[dict]:
-    size, overlap = 500, 50
-    step = size - overlap
-    out = []
-    for i in range(0, len(text), step):
-        piece = text[i:i + size].strip()
-        if piece:
+청크 사이즈 조절(ai모델 맞게, 토큰 가능하게) 중첩, 다음스텝도 고려, embed는 그냥 교수님이 정하신 임베딩 모델에 벡터화만 맡김 
+def chunk(text: str, meta: dict) -> list[dict]: ## text: parse()에서 추출한 전체 문자열, meta: 파일명 등 문서의 부가 정보, 딕셔너리 여러 개가 담긴 리스트를 반환-> 즉 위에서 텍스트 전체를 합친 걸 여러개의 청크로 나누기 위한 사전 작업 
+    size, overlap = 500, 50 ## 청크 크기 500자, 중첩 50,
+    step = size - overlap ## 다음스텝 50 
+    out = [] ## 청크 저장 빈 리스트 
+    for i in range(0, len(text), step): ## 시작, 끝, 증가량 
+        piece = text[i:i + size].strip() ## 실제 실행 0:500, 450:950 이렇게 실제 구현 
+        if piece: ## 각 청크들 저장 순서 0부터, pdf 메타 데이터 저장 
 
-            out.append({"content": piece, "ord": len(out), "meta": dict(meta)})
-    return out
+            out.append({"content": piece, "ord": len(out), "meta": dict(meta)}) ## 청크의 실제 문자열, 문서 안에서 청크의 순서, 문서의 부가 정보 복사본
+    return out ## 결과 반환 
 
 # --------------------------------------------------------------------------------------------------
+검색 부분(여러개 질문을 하나로 합침-> 분리해서 하는 방법 고민, 임베딩 모델이 알아서 청크 하나로 함(앞에서 질문을 1개로 해서), 키워드&벡터만 구현-> 하이브리드 구현 X, k: int=5 로 고정 고민 )
+--> embed는 그냥 교수님이 정하신 임베딩 모델에 벡터화만 함(앞에 청크부분은 내가 정하는거임)
+def retrieve(question: str, k: int = 5, mode: str = "hybrid") -> list[dict]: ## 사용자가 입력한 질문, 가져올 청크갯수(k) 근거, 모드 방식 
+    qv = embed([question], is_query=True)[0] ## 사용자 질문 임베딩 question으로 사용자 질문을 받고 벡터화해서 []로 감싸고=True로 질문이라고 설정-> [0]을 해서 맨 앞에 질문만 처리하는데(우리는 지금까지는 모든 질문을 하나로 합침)
 
-def retrieve(question: str, k: int = 5, mode: str = "hybrid") -> list[dict]:
-    qv = embed([question], is_query=True)[0]
-
-
-    scope = ("(NOT EXISTS (SELECT 1 FROM rag_selection) "
-             " OR doc_id IN (SELECT doc_id FROM rag_selection))")
-    with db() as conn, conn.cursor() as cur:
-        if mode == "keyword_trgm":
+검색 pdf 범위 제한 
+    scope = ("(NOT EXISTS (SELECT 1 FROM rag_selection) " ## 테이블이 비워있으면 1 (존재하지않는다)-> 존재하지 않아도 실행 
+             " OR doc_id IN (SELECT doc_id FROM rag_selection))") ## rag selection에만 있는 청크들을 정확히 찾기(각 pdf 청크하면 doc_id사용), 임베딩 테이블은 우리가 저장한 모든 청크들이 다 있음 그중에 관련된 청크만 꺼내오는 역할 
+  
+    with db() as conn, conn.cursor() as cur: ## PostgreSQL 연결 
+      
+        if mode == "keyword_trgm": ## 검색 모드가 keyword_trgm이면 다음 SQL문을 실행해.
 
 
             cur.execute(
-                "SELECT chunk_id, content, similarity(content, %s) AS s "
-                "  FROM rag_chunk WHERE content %% %s AND " + scope +
-                " ORDER BY s DESC LIMIT %s", (question, question, k))
+                "SELECT chunk_id, content, similarity(content, %s) AS s " ## 청크 id, 청크 원본, 유사도 검증 (%일정 유사도 이상인지 검사하는 pg_trgm 연산자), %s(질문)
+                "  FROM rag_chunk WHERE content %% %s AND " + scope + ## %s(질문), rag_chunk(chunk_id(chunk구분), doc_id(pdf구분), content(청크원본), embedding(벡터)), content(청크원본)%%(유사도검색, SQL에서는 % 연산자로 전달)%s(질문), AND(조건 1: PDF 청크가 사용자 질문과 일정 수준 이상 유사한가?, 조건 2: PDF 청크가 사용자가 선택한 PDF에 속하는가?), + 문자열 옆에 붙임
+               --> pg_trgm의 기본 임계값은 0.3 %% SQL에 비교 연산자 %를 넘김 기본 임계값은 0.3>이상일때만 K로 지정 나중에 임계값 고민 
+                " ORDER BY s DESC LIMIT %s", (question, question, k)) ##%s(k갯수) 위에서 정함 
         else:
 
-
+벡터 계산 
             cur.execute(
-                "SELECT chunk_id, content, (embedding <=> %s::vector) AS s "
+                "SELECT chunk_id, content, (embedding <=> %s::vector) AS s " ##  PostgreSQL pgvector <=> 코사인유사도 공식 
                 "  FROM rag_chunk WHERE " + scope +
-                " ORDER BY embedding <=> %s::vector LIMIT %s",
+                " ORDER BY embedding <=> %s::vector LIMIT %s", ## 유사도가 높은 순으로 정렬 
                 (qv, qv, k))
         rows = cur.fetchall()
 
     return [{"chunk_id": r[0], "content": r[1], "score": float(r[2]),
-             "rank": i + 1} for i, r in enumerate(rows)]
+             "rank": i + 1} for i, r in enumerate(rows)]    <--- 이부분 중요 candidates 요소(chunk_id, content(청크문자), 유사도, rank,)->이 요소들이 인덱스 번호에 다 저장(0(candidates(0번요소)), 1(candidates(1번요소)))
+
+-----------------------------------------------------------------------
+리랭커 상위 10개만 받음 교수님 모델 미정 
+RERANK_ON = True 
+RERANK_CANDIDATES = 10 ## 리랭커에 전달할 초기 검색 후보 PDF 청크 개수는 10개로 설정.
 
 
-RERANK_ON = True
-RERANK_CANDIDATES = 10
-
-
-def rerank(question: str, candidates: list[dict], k: int = 5) -> list[dict]:
-    if not candidates:
-        return []
+def rerank(question: str, candidates: list[dict], k: int = 5) -> list[dict]: ## 질문 원본, candidates: retrieve()에서 반환한 PDF 청크 후보, 리랭커 결과 5개 반환, 리스트에 저장 
+    if not candidates: ## retrieve() 반환 없으면 빈 리스트 
+        return [] 
     try:
-        scores = cross_score(question, [c["content"] for c in candidates])
-    except Exception as e:
+        scores = cross_score(question, [c["content"] for c in candidates]) ## 질문원본, content, 즉 PDF 청크 원본 문자열만 꺼냄, candidates(pdf 여러 정보들 저장), cross_score (리랭커 모델을 호출하는 함수)<-위에서 정의함(54p)
+    except Exception as e: ##오류가 발생하면 오류 정보를 e에 저장, 일단 오류 전까지 진행
 
         print(f"[rerank] 리랭커를 쓰지 못해 검색 순위를 그대로 씁니다: {e}")
-        return candidates[:k]
+        return candidates[:k] ## 기존 검색 순위에서 앞의 k개 반환
 
-    order = sorted(range(len(candidates)), key=lambda i: -scores[i])
-    out = []
-    for new_rank, i in enumerate(order[:k], 1):
-        c = dict(candidates[i])
-        c["pre_rank"] = c.get("rank")
-        c["score"] = float(scores[i])
-        c["rank"] = new_rank
-        out.append(c)
+    order = sorted(range(len(candidates)), key=lambda i: -scores[i]) ## 새로운 점수 따라서 재정렬, len=청크갯수, range(청크갯수)-> 청크갯수에 인덱스 생성(0부터시작), lambda이름 없는 함수 만들기-> 이후 내림차순 정렬, 초기 갯수 10개<-candidates 10개 못채우면 못채운 갯수만큼만
+    out = [] ##결과 저장 
+    for new_rank, i in enumerate(order[:k], 1): ## enumerate(반복수,인덱스번호시작) 1,반복 2,반복 이렇게 인덱스 번호를 같이 저장하는 함수(여기서는 1순위,2순위 랭크의미),order[:k]->k만큼만 반복한다는 뜻(위에서 정한 상위 k몇개까지만) 
+        c = dict(candidates[i]) ## candidates 모든 정보 c 저장, i는 인덱스 번호 order에서 정렬한 i 사용, 원본 candidates를 변경하지 않기 위함
+        c["pre_rank"] = c.get("rank") ## 기존 순위
+        c["score"] = float(scores[i]) ## 기존 점수
+        c["rank"] = new_rank ## enumerate로 새로운 순위 저장 
+        out.append(c) <- k만큼 정한 상위랭크에서 1순위 부터 매겨서 k순위만큼 저장 
     return out
 
-
-def answer(question: str, contexts: list[dict]) -> dict:
+-----------------------------------------------------------------
+LLM에 던져주는 역할 
+def answer(question: str, contexts: list[dict]) -> dict: ## 사용자 질문 원본 문자열, 최종적으로 선별된 PDF 청크(문자) 리스트, 딕셔너리로 구성된 리스트, 최종 결과를 딕셔너리로 반환 
     if not contexts:
-        return {"text": "문서에서 찾을 수 없습니다.", "citations": [], "abstained": True}
+        return {"text": "문서에서 찾을 수 없습니다.", "citations": [], "abstained": True} ## 근거 PDF 청크(CONTEXTS) 가 빈 문자열이면 검색 X
 
+우리가 llm에 주는 정보!!! (시스템프롬프트, PDF청크 문자열, 사용자 원본질문)
+    evidence = "\n".join(f"[{c['chunk_id']}] {c['content']}" for c in contexts) ## for c in contexts-> 최종 선별된 PDF 청크 다 불러옴, 그 중 id, content(청크내용) 만 evidence저장 이후 1개하면 줄바꿈/n
+    text = llm([{"role": "system", "content": SYSTEM_PROMPT}, ## 문서에 있는 시스템 프롬프트를 참고해서 말하라는 뜻 
+                {"role": "user", "content": f"근거:\n{evidence}\n\n질문: {question}"}]) ## PDF 근거 + 사용자 원본 질문
 
-    evidence = "\n".join(f"[{c['chunk_id']}] {c['content']}" for c in contexts)
-    text = llm([{"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": f"근거:\n{evidence}\n\n질문: {question}"}])
-
-    cited = [int(x) for x in re.findall(r"\[(\d+)\]", text)]
-    if not cited:
+    cited = [int(x) for x in re.findall(r"\[(\d+)\]", text)] ## re.findall(찾을_패턴, 검색할_문자열)(파이썬함수)<-- 현재는 TEXT(LLM답변)에서 출처를 찾음(대괄호()안에 있는 d+한자리 이상의 숫자를 찾는다는 뜻)
+    <-- 각 TEXT에 저장된 고유 번호등을 찾는다 
+    if not cited: 
         cited = [c["chunk_id"] for c in contexts[:2]]
     abstained = "찾을 수 없습니다" in text or "모르" in text
     return {"text": text, "citations": cited, "abstained": abstained}
