@@ -1,0 +1,1 @@
+﻿run_id,date_kst,pdf_tag,physical_pages,site_doc_id,agent_file,agent_sha256,golden_file,questions,search_mode,k,candidate_n_configured,candidate_n_observed,claude_usage_before,site_calls_before,status,overall,correctness,faithfulness,relevancy,precision,recall,abstention,errors,elapsed_seconds,notes

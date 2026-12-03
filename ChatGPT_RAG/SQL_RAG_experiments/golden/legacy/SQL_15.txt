@@ -1,0 +1,12 @@
+D40 연구개발팀의 소재지와 예산은 얼마인가요? | 대전이며 예산은 60,000만 원이다.
+비회원 주문의 주문번호와 금액은 얼마인가요? | O1007이며 금액은 900만 원이다.
+orders 생성문에서 amount 체크 조건과 status 기본값은 무엇인가요? | amount는 CHECK (amount > 0)이고 status 기본값은 PENDING이다.
+MERGE 예제에서 이미 존재하는 C005의 등급은 무엇으로 바뀌나요? | 기존 C005의 grade를 GOLD로 갱신한다.
+교본에서 Hash Join에 유리하다고 설명한 조인 조건과 작은 테이블의 처리 방식은 무엇인가요? | 대용량 데이터의 동등 조인에 유리하며 작은 테이블로 메모리에 해시 테이블을 만든다.
+재귀 CTE org_hierarchy의 최초 depth 값과 재귀 단계의 조인 조건은 무엇인가요? | 최초 depth는 1이고 재귀 단계는 ON e.manager_id = h.emp_id로 연결한다.
+주문 윈도우 예제에서 이동 평균 moving_avg_3의 프레임과 원본 행 필터는 무엇인가요? | 현재 행과 앞의 두 행으로 프레임을 만들고, WHERE status = 'COMPLETED'인 주문만 사용한다.
+문서의 running_total 예제에서 마지막 COMPLETED 주문의 누적 합계는 얼마인가요? | 날짜순 마지막 COMPLETED 주문은 O1007이며 누적 합계는 17,500만 원이다.
+전방 와일드카드 예제에서 원문에 나온 기존 조건과 개선 조건을 각각 알려주세요. | 기존 조건은 WHERE emp_name LIKE '%지훈'이고, 개선 예시는 WHERE emp_name LIKE '서%'이다.
+커버링 인덱스 예제의 인덱스 이름과 열의 순서는 무엇인가요? | idx_orders_covering이며 status, order_date, cust_id, amount 순이다.
+교본의 커버링 인덱스 실험에서 실제로 측정한 p95 지연시간은 몇 ms인가요? | -
+교본의 PostgreSQL 서버에 설정한 shared_buffers의 정확한 값은 몇 GB인가요? | -

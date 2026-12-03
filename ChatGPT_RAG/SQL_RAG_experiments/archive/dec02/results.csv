@@ -1,0 +1,11 @@
+site_eval_id,material,questions,setup,overall_percent,correctness_percent,notes
+67,professor_join_1p,10,baseline_500_50,78,77,
+68,professor_join_1p,10,integrated_500_50,78,80,
+69,professor_join_1p,10,integrated_structure,73,71,
+70,gemini_17p,29,baseline_500_50,86,84,
+71,gemini_17p,29,integrated_500_50,89,86,
+72,professor_join_1p,10,integrated_page_chunks,73,86,
+73,gemini_17p,29,integrated_structure,90,88,
+74,gemini_17p,29,integrated_page_chunks,81,83,
+75,professor_join_1p,10,full_pdf,74,93,Appropriate refusal 0
+76,gemini_17p,29,full_pdf,,,All 29 exceeded context with HTTP 400

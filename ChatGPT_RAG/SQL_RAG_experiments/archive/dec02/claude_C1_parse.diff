@@ -1,0 +1,19 @@
+--- a/agent.py
++++ b/agent.py
+@@ -66,13 +66,10 @@
+         text, n_pages = data.decode("utf-8", errors="replace"), 1
+ 
+ 
++    # 같은 줄이 여러 번 나와도 지우지 않는다(표 셀·SQL 줄·소제목이 반복될 수 있다).
++    # 양끝 공백과 빈 줄만 정리한다.
+     lines = [ln.strip() for ln in text.splitlines()]
+-    seen = {}
+-    for ln in lines:
+-        if ln and len(ln) <= 12:
+-            seen[ln] = seen.get(ln, 0) + 1
+-    noise = {k for k, v in seen.items() if v >= 3}
+-    text = "\n".join(ln for ln in lines if ln and ln not in noise)
++    text = "\n".join(ln for ln in lines if ln)
+     return {"text": text, "pages": n_pages}
+ 
+ 

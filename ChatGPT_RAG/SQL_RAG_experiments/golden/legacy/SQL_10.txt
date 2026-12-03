@@ -1,0 +1,12 @@
+D40 연구개발팀의 소재지와 예산은 얼마인가요? | 대전이며 예산은 60,000만 원이다.
+비회원 주문의 주문번호와 금액은 얼마인가요? | O1007이며 금액은 900만 원이다.
+ROLLUP(dept_id, job_title) 예제에서 전체 합계와 부서 소계는 각각 어떤 문자열로 표시하나요? | 전체 합계는 전체합계, 부서 소계는 부서소계로 표시한다.
+1:N과 1:M 테이블을 동시에 조인할 때 행 수는 어떻게 불어나고 이를 어떻게 막나요? | 행이 N×M으로 불어난다. 여러 쪽의 테이블을 기준 키로 각각 먼저 GROUP BY 집계한 뒤 1:1로 조인한다.
+UNION ALL과 UNION은 결과의 중복 행을 각각 어떻게 처리하나요? | UNION ALL은 중복을 유지하고 UNION은 완전히 중복되는 행을 제거한다.
+재귀 CTE org_tree에서 출발 행의 조건과 재귀 JOIN 조건은 각각 무엇인가요? | WHERE manager_id IS NULL에서 출발하고 ON e.manager_id = t.emp_id로 연결한다.
+값이 100, 100, 90일 때 RANK와 DENSE_RANK의 결과는 각각 무엇인가요? | RANK는 1, 1, 3이고 DENSE_RANK는 1, 1, 2이다.
+부서별 누적 급여 cum_sal은 어떤 열로 나누고 어떤 순서와 프레임을 쓰나요? | dept_id로 파티션을 나누고 emp_id 순으로 정렬하며 ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW를 사용한다.
+교본의 격리 수준 표에서 READ COMMITTED가 막는 현상과 발생 가능한 현상은 무엇인가요? | Dirty Read는 방지하지만 Non-Repeatable Read와 Phantom Read는 발생할 수 있다.
+트랜잭션 예제에서 최종 커밋 후 O1006의 상태와 O1005의 삭제 여부는 각각 어떻게 되나요? | O1006은 COMPLETED로 반영되고, O1005 삭제는 sp1로 롤백되어 주문 행이 남는다.
+교본의 재귀 CTE를 실제 실행한 PostgreSQL 서버의 정확한 패치 버전은 무엇인가요? | -
+교본에서 실제로 측정한 두 윈도우 프레임의 실행시간은 각각 몇 ms인가요? | -

@@ -1,0 +1,49 @@
+document	question_no	physical_pages	question	reference_answer	source_anchors
+07	1	2	D40 연구개발팀의 소재지와 예산은 얼마인가요?	대전이며 예산은 60,000만 원이다.	D40 / 연구개발팀 / 대전 / 60000
+07	2	3	비회원 주문의 주문번호와 금액은 얼마인가요?	O1007이며 금액은 900만 원이다.	O1007 / NULL / 900
+07	3	2	오하늘(108)의 소속 부서 코드와 직속 관리자 ID는 무엇인가요?	부서 코드는 NULL이고 manager_id는 102이다.	108 / 오하늘 / 인턴 / NULL / 102
+07	4	3	employees 생성문에서 salary 기본값과 CHECK 조건은 무엇인가요?	기본값은 3000이고 CHECK 조건은 salary >= 2500이다.	DEFAULT 3000 / CHECK (salary >= 2500)
+07	5	3	부서를 삭제할 때 사원의 부서 코드에는 어떤 변화가 생기도록 선언했나요?	부서 외래키에 ON DELETE SET NULL이 있어 해당 사원의 dept_id가 NULL로 바뀐다.	fk_emp_dept / ON DELETE SET NULL
+07	6	4	집계 예제에서 COUNT(*)와 COUNT(dept_id), COUNT(DISTINCT dept_id)는 각각 얼마인가요?	순서대로 8, 7, 3이다.	COUNT(*) 는 8 / COUNT(dept_id) 는 7 / COUNT(DISTINCT dept_id) 는 3
+07	7	4	부서별 집계 SQL이 제외하는 행과 결과에 남기는 그룹의 조건은 무엇인가요?	dept_id가 NULL인 행을 제외하고, 사원 수가 3명 이상인 그룹만 남긴다.	WHERE dept_id IS NOT NULL / HAVING COUNT(*) >= 3
+07	8	5	사원과 부서의 INNER JOIN, LEFT OUTER JOIN, FULL OUTER JOIN, CROSS JOIN 결과는 각각 몇 행인가요?	각각 7행, 8행, 9행, 32행이다.	INNER JOIN / 7행 / LEFT OUTER JOIN / 8행 / FULL OUTER JOIN / 9행 / CROSS JOIN / 32행
+07	9	5	사원·관리자 자체 조인에서 사용한 ON 조건과 관리자가 없을 때 표시하는 문구는 무엇인가요?	ON e.manager_id = m.emp_id를 쓰고 관리자명이 NULL이면 최상위를 표시한다.	COALESCE(m.emp_name, '최상위') / ON e.manager_id = m.emp_id
+07	10	2,5	주문 이력이 없는 고객의 이름과 코드는 무엇이고 교본에서 어떤 조건으로 찾나요?	이현우(C005)이며 같은 cust_id를 가진 주문이 존재하지 않는지 NOT EXISTS로 확인한다.	C005 / 이현우 / WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.cust_id = c.cust_id)
+07	11	-	교본에 명시된 실습 PostgreSQL 서버의 정확한 패치 버전은 무엇인가요?	-	-
+07	12	-	교본에서 실제 측정한 미주문 고객 조회의 실행시간은 몇 ms인가요?	-	-
+10	1	1	D40 연구개발팀의 소재지와 예산은 얼마인가요?	대전이며 예산은 60,000만 원이다.	D40 / 연구개발팀 / 대전 / 60000
+10	2	2	비회원 주문의 주문번호와 금액은 얼마인가요?	O1007이며 금액은 900만 원이다.	O1007 / NULL / 900
+10	3	2	ROLLUP(dept_id, job_title) 예제에서 전체 합계와 부서 소계는 각각 어떤 문자열로 표시하나요?	전체 합계는 전체합계, 부서 소계는 부서소계로 표시한다.	'전체합계' / '부서소계'
+10	4	2	1:N과 1:M 테이블을 동시에 조인할 때 행 수는 어떻게 불어나고 이를 어떻게 막나요?	행이 N×M으로 불어난다. 여러 쪽의 테이블을 기준 키로 각각 먼저 GROUP BY 집계한 뒤 1:1로 조인한다.	N × M / 1:1 상태로 조인
+10	5	3	UNION ALL과 UNION은 결과의 중복 행을 각각 어떻게 처리하나요?	UNION ALL은 중복을 유지하고 UNION은 완전히 중복되는 행을 제거한다.	UNION ALL / 중복 제거 없이 / UNION / 중복되는 행을 제거
+10	6	3	재귀 CTE org_tree에서 출발 행의 조건과 재귀 JOIN 조건은 각각 무엇인가요?	WHERE manager_id IS NULL에서 출발하고 ON e.manager_id = t.emp_id로 연결한다.	WHERE manager_id IS NULL / ON e.manager_id = t.emp_id
+10	7	3	값이 100, 100, 90일 때 RANK와 DENSE_RANK의 결과는 각각 무엇인가요?	RANK는 1, 1, 3이고 DENSE_RANK는 1, 1, 2이다.	1, 1, 3 / 1, 1, 2
+10	8	4	부서별 누적 급여 cum_sal은 어떤 열로 나누고 어떤 순서와 프레임을 쓰나요?	dept_id로 파티션을 나누고 emp_id 순으로 정렬하며 ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW를 사용한다.	PARTITION BY dept_id ORDER BY emp_id ROWS BETWEEN / UNBOUNDED PRECEDING AND CURRENT ROW / cum_sal
+10	9	4	교본의 격리 수준 표에서 READ COMMITTED가 막는 현상과 발생 가능한 현상은 무엇인가요?	Dirty Read는 방지하지만 Non-Repeatable Read와 Phantom Read는 발생할 수 있다.	Dirty Read / Non-Repeatable Read / Phantom Read / READ COMMITTED / 방지됨 / 발생 가능 / 발생 가능
+10	10	4	트랜잭션 예제에서 최종 커밋 후 O1006의 상태와 O1005의 삭제 여부는 각각 어떻게 되나요?	O1006은 COMPLETED로 반영되고, O1005 삭제는 sp1로 롤백되어 주문 행이 남는다.	UPDATE orders SET status = 'COMPLETED' WHERE order_id = 'O1006' / SAVEPOINT sp1 / DELETE FROM orders WHERE order_id = 'O1005' / ROLLBACK TO SAVEPOINT sp1 / COMMIT
+10	11	-	교본의 재귀 CTE를 실제 실행한 PostgreSQL 서버의 정확한 패치 버전은 무엇인가요?	-	-
+10	12	-	교본에서 실제로 측정한 두 윈도우 프레임의 실행시간은 각각 몇 ms인가요?	-	-
+15	1	1	D40 연구개발팀의 소재지와 예산은 얼마인가요?	대전이며 예산은 60,000만 원이다.	D40 / 연구개발팀 / 대전 / 60000
+15	2	2	비회원 주문의 주문번호와 금액은 얼마인가요?	O1007이며 금액은 900만 원이다.	O1007 / NULL / 900
+15	3	3	orders 생성문에서 amount 체크 조건과 status 기본값은 무엇인가요?	amount는 CHECK (amount > 0)이고 status 기본값은 PENDING이다.	CHECK (amount > 0) / DEFAULT 'PENDING'
+15	4	3	MERGE 예제에서 이미 존재하는 C005의 등급은 무엇으로 바뀌나요?	기존 C005의 grade를 GOLD로 갱신한다.	'C005' AS cust_id, 'GOLD' AS new_grade / WHEN MATCHED THEN UPDATE SET target.grade = src.new_grade
+15	5	4	교본에서 Hash Join에 유리하다고 설명한 조인 조건과 작은 테이블의 처리 방식은 무엇인가요?	대용량 데이터의 동등 조인에 유리하며 작은 테이블로 메모리에 해시 테이블을 만든다.	Hash Join / 해시 테이블 / 동등
+15	6	4	재귀 CTE org_hierarchy의 최초 depth 값과 재귀 단계의 조인 조건은 무엇인가요?	최초 depth는 1이고 재귀 단계는 ON e.manager_id = h.emp_id로 연결한다.	1 AS depth / ON e.manager_id = h.emp_id
+15	7	5	주문 윈도우 예제에서 이동 평균 moving_avg_3의 프레임과 원본 행 필터는 무엇인가요?	현재 행과 앞의 두 행으로 프레임을 만들고, WHERE status = 'COMPLETED'인 주문만 사용한다.	ROWS BETWEEN 2 / PRECEDING AND CURRENT ROW / moving_avg_3 / WHERE status = 'COMPLETED'
+15	8	2,5	문서의 running_total 예제에서 마지막 COMPLETED 주문의 누적 합계는 얼마인가요?	날짜순 마지막 COMPLETED 주문은 O1007이며 누적 합계는 17,500만 원이다.	O1001 / 4500 / O1002 / 3200 / O1003 / 2800 / O1004 / 6100 / O1007 / 900 / running_total / WHERE status = 'COMPLETED'
+15	9	5	전방 와일드카드 예제에서 원문에 나온 기존 조건과 개선 조건을 각각 알려주세요.	기존 조건은 WHERE emp_name LIKE '%지훈'이고, 개선 예시는 WHERE emp_name LIKE '서%'이다.	WHERE emp_name LIKE '%지훈' / WHERE emp_name LIKE '서%'
+15	10	6	커버링 인덱스 예제의 인덱스 이름과 열의 순서는 무엇인가요?	idx_orders_covering이며 status, order_date, cust_id, amount 순이다.	CREATE INDEX idx_orders_covering ON orders (status, order_date, cust_id, amount)
+15	11	-	교본의 커버링 인덱스 실험에서 실제로 측정한 p95 지연시간은 몇 ms인가요?	-	-
+15	12	-	교본의 PostgreSQL 서버에 설정한 shared_buffers의 정확한 값은 몇 GB인가요?	-	-
+17	1	2	D40 연구개발팀의 소재지와 예산은 얼마인가요?	대전이며 예산은 60,000만 원이다.	D40 / 연구개발팀 / 대전 / 60000
+17	2	3	비회원 주문의 주문번호와 금액은 얼마인가요?	O1007이며 금액은 900만 원이다.	O1007 / NULL / 900
+17	3	4	employees DDL에서 참조하는 부서 테이블과 부서 삭제 시 적용하는 외래키 옵션은 무엇인가요?	departments(dept_id)를 참조하고 ON DELETE SET NULL을 사용한다.	departments(dept_id) / ON DELETE SET NULL
+17	4	6	COALESCE는 어느 방향으로 값을 검사하고 어떤 값을 반환하나요?	인자를 왼쪽부터 평가해 NULL이 아닌 첫 값을 반환한다.	왼쪽부터 / NULL이 아닌 첫 번째
+17	5	7	employees에서 COUNT(*)와 COUNT(dept_id), COUNT(DISTINCT dept_id)의 결과는 각각 무엇인가요?	순서대로 8, 7, 3이다.	COUNT(*) / 8 / COUNT(dept_id) / 7 / COUNT(DISTINCT / dept_id) / 3
+17	6	8	사원과 부서의 LEFT OUTER JOIN에서는 어느 쪽의 행을 유지하며 예제 결과는 몇 행인가요?	왼쪽인 사원 테이블의 행을 유지하고 예제 결과는 8행이다.	LEFT OUTER JOIN / 8행
+17	7	11	교본의 다중행 NOT IN 사례에서 서브쿼리에 NULL이 포함되면 결과 행 수는 얼마이고 대안은 무엇인가요?	교본의 사례에서는 0행이며 NOT EXISTS를 사용하는 것이 대안이다.	0행 반환 / NOT EXISTS
+17	8	13	윈도우 프레임 ROWS와 RANGE는 각각 무엇을 기준으로 범위를 나누나요?	ROWS는 물리적인 행을, RANGE는 정렬 기준 열의 논리적 값을 기준으로 범위를 나눈다.	ROWS / 물리적인 / RANGE / 논리적 값
+17	9	14	격리 수준 표에서 READ COMMITTED는 어떤 현상을 방지하고 어떤 현상을 허용하나요?	Dirty Read를 방지하고 Non-Repeatable Read와 Phantom Read는 발생할 수 있다.	READ COMMITTED / 발생 가능
+17	10	17	구체화 뷰는 무엇을 어디에 저장하며 원본 테이블이 바뀌면 어떤 처리가 필요한가요?	쿼리 결과 데이터를 디스크에 물리적으로 저장하고 원본 변경을 반영하려면 REFRESH가 필요하다.	결과 데이터 자체 / 디스크 / REFRESH
+17	11	-	교본에서 실습 PostgreSQL 서버의 실제 패치 버전을 무엇으로 명시하나요?	-	-
+17	12	-	교본에서 데이터베이스 서버의 innodb_buffer_pool_size 권장 설정값은 몇 GB인가요?	-	-
